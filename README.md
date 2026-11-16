@@ -1,0 +1,84 @@
+# Catch Rhythm
+
+Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Unity. Players guide a runner across horizontal lanes using keyboard arrow keys or touch drag controls to collect rhythmic obstacles moving down a track. Obstacle spawning is driven in real time by an audio spectrum analyzer that decomposes playing music into frequency bands via Fast Fourier Transform (FFT). Players must steer into obstacles matching their current color while dodging conflicting anti-color obstacles, collecting crystals, and adapting when color-changing gates alter their shape and target color. The project includes track unlocking via in-game crystals, tiered 3-star score goals, and persistent JSON save data. This repository is a personal prototype and demo project, not a maintained product, with the last substantial work committed in 2022.
+
+## Gameplay
+
+- **Real-Time FFT Audio Analysis**: Samples 512 audio spectrum frequencies into 8 frequency bands with smoothing buffers and peak detection (`Assets/Scripts/Audio/AudioPeer.cs`).
+- **Beat-Synchronized Obstacle Spawning**: Evaluates audio spectrum band peaks against thresholds to instantiate obstacle lines across 5 horizontal lanes (`Assets/Scripts/Audio/SpawnerWithAudio.cs`).
+- **Lane Navigation & Touch Controls**: Translates the player horizontally between bounded lane positions (-3 to 3 on the X axis) via left/right arrow keys or mobile touch dragging (`Assets/Scripts/Player/PlayerMovement.cs`).
+- **Color & Shape Matching**: Awards points when colliding with obstacles of matching color and deducts health when colliding with mismatched obstacles (`Assets/Scripts/Collectable/Obstacle.cs`, `Assets/Scripts/Player/PlayerColor.cs`).
+- **Dynamic Theme & Shape Shifting**: Spawns theme gates that dynamically change the player's color, mesh shape, visualizer cubes, and background shaders (`Assets/Scripts/Color/ChangeColorObs.cs`, `Assets/Scripts/Color/BackgroundColorChanger.cs`, `Assets/Scripts/Base Scripts/GameManager.cs`).
+- **Crystal Pickups**: Spawns collectable crystals along the track that provide bonus score points and crystal currency (`Assets/Scripts/Collectable/Cristal.cs`, `Assets/Scripts/Collectable/CristalSpawner.cs`).
+- **Audio-Reactive Visualizers**: Scales background geometry and modulates emission colors in response to audio frequency band buffer values (`Assets/Scripts/Audio/AudioCube.cs`, `Assets/Scripts/Audio/AudioCubeScale.cs`, `Assets/Scripts/Audio/LightOnAudio.cs`).
+- **World Translation**: Moves spawned obstacle formations and crystal holders along the negative Z-axis toward the stationary player (`Assets/Scripts/Base Scripts/Move.cs`).
+- **Health & Failure States**: Tracks player health (starting with 2 HP) and triggers a game over state when depleted (`Assets/Scripts/Base Scripts/GameManager.cs`, `Assets/Scripts/UI/HpPanel.cs`).
+- **Goal Calculation & Star Ratings**: Calculates tiered score targets (40% for 1 star, 60% for 2 stars, 100% for 3 stars) displayed via UI progress sliders (`Assets/Scripts/Base Scripts/GameManager.cs`, `Assets/Scripts/UI/ProgressSlider.cs`, `Assets/Scripts/UI/ScorePanel.cs`).
+- **Song Selection & Store**: Displays music tracks with duration, artist info, lock state, and purchase options using crystals or random play (`Assets/Scripts/UI/Menu.cs`, `Assets/Scripts/UI/MusicCristalButtonUI.cs`, `Assets/Scripts/UI/MenuMusicButtonUI.cs`).
+- **JSON Data Persistence**: Saves and loads track unlock states, high scores, earned stars, and crystal balances to local disk with optional XOR encryption (`Assets/Scripts/DataPersistence/DataPersistenceManager.cs`, `Assets/Scripts/DataPersistence/FileDataHandler.cs`, `Assets/Scripts/DataPersistence/Data/GameData.cs`).
+
+## Tech Stack
+
+- **Engine**: Unity `2020.3.36f1` (declared in `ProjectSettings/ProjectVersion.txt`)
+- **Language / Runtime**: C# (.NET / Mono scripting runtime)
+- **Primary Packages & Dependencies** (declared in `Packages/manifest.json`):
+  - `com.unity.textmeshpro` (`3.0.6`): UI typography and font asset management
+  - `com.unity.ugui` (`1.0.0`): Unity UI canvas and event system
+  - `com.unity.timeline` (`1.4.8`): Director and timeline playback
+  - `com.unity.device-simulator` (`3.0.3-preview`): In-editor mobile screen simulation
+  - `com.unity.test-framework` (`1.1.31`): Unity testing package
+  - Built-in Unity modules: `audio`, `physics`, `particlesystem`, `ui`, `director`, `jsonserialize`
+
+## Project Structure
+
+| Path | Description | Classification |
+| --- | --- | --- |
+| `Assets/Scripts/` | C# scripts for game flow, audio analysis, movement, data persistence, and UI | Own code |
+| `Assets/Scenes/` | Scene files: `Menu.unity` (entry menu) and `Gameplay.unity` (rhythm track level) | Own data / Scenes |
+| `Assets/ScriptableObjects/` | ScriptableObject definitions and assets for music tracks, obstacles, gameplay settings, and color palettes | Own code & data |
+| `Assets/Prefabs/` | Prefabs for obstacles, crystals, audio visualizers, background cubes, player models, and UI | Own data / Prefabs |
+| `Assets/Models/` | 3D models and meshes for player shapes, background elements, crystals, and flags | Own / Mixed 3D models |
+| `Assets/Materials/` | Shaders and materials for color themes, obstacle rendering, and visualizer elements | Own data |
+| `Assets/Animations/` | Animation controllers and clips (`animeGirl.controller`) | Own / Mixed data |
+| `Assets/Musics/` | 89 uncompressed `.wav` audio tracks (~1.4 GB total) used for rhythm levels | Third-party / Bundled audio |
+| `Assets/Sounds/` | Sound effects (`chosenOne.wav`, `collectSound.wav`) and license document (`license.pdf`) | Mixed data / Sound assets |
+| `Assets/VFX/` | Particle systems for collection bursts and fireworks | Own data |
+| `Assets/İcons/` | 2D UI sprites, button textures, stars, and lock indicators | Own / Mixed 2D art |
+| `Assets/Packages/Shader/JMO Assets/Toony Colors/` | Toony Colors Free v2.0 toon shader package by Jean Moreno (shaders, editor tools, textures) | Third-party vendored asset |
+| `Assets/Packages/VFX/SimpleFX/` | SimpleFX particle effects, materials, and prefabs | Third-party vendored asset |
+| `Assets/Packages/Text/TextMesh Pro/` | TextMesh Pro essential resources, shaders, and fonts | Third-party / Package asset |
+| `Assets/Packages/MusicPackages/` | Directory with orphaned `.meta` references for music packs | Metadata |
+| `Packages/` | Unity package manifest (`manifest.json`) and dependencies configuration | Project configuration |
+| `ProjectSettings/` | Unity editor configuration files including `ProjectVersion.txt` and `EditorBuildSettings.asset` | Project configuration |
+
+## Running / Building
+
+1. **Prerequisites**:
+   - Install [Unity Hub](https://unity.com/download).
+   - Install Unity Editor version `2020.3.36f1`.
+2. **Opening the Project**:
+   - Open Unity Hub, click **Add**, and select the `catch-rhythm` repository root directory.
+   - Ensure Unity version `2020.3.36f1` is selected.
+   - Open the project. The first launch will reimport assets (this may take several minutes due to ~1.4 GB of uncompressed audio tracks in `Assets/Musics/`).
+3. **Entry Scene**:
+   - The primary entry scene is `Assets/Scenes/Menu.unity` (configured as scene index 0 in `ProjectSettings/EditorBuildSettings.asset`).
+   - Open `Assets/Scenes/Menu.unity` in the Unity Editor and press **Play** in the toolbar.
+   - In the menu, select an available song or press the random play button to transition to `Assets/Scenes/Gameplay.unity` (scene index 1).
+4. **Controls**:
+   - Keyboard: Left Arrow and Right Arrow to move across lanes.
+   - Touch: Click and drag horizontally in the Game view or Device Simulator.
+
+## Repository Notes
+
+- **Tests**: No automated test suite or unit tests are included in the repository (the Unity Test Framework package is registered in `Packages/manifest.json`, but no test scripts exist under `Assets/`).
+- **CI/CD**: There are no continuous integration or automated build workflows configured for this repository.
+- **Commit History**: The repository contains a single snapshot commit (`291f349 .`) from October 2022.
+- **Project Status**: Catch Rhythm is an experimental prototype exploring procedural audio-reactive obstacle spawning and hypercasual mobile mechanics. It was not developed into a published or maintained commercial product.
+
+## Third-Party Assets
+
+- `Assets/Packages/Shader/JMO Assets/Toony Colors/`: Toony Colors Free v2.0 by Jean Moreno (JMO Assets). Provides mobile-optimized toon shaders and ramp textures. Contains package documentation in `!ToonyColors Readme.txt` (no separate license file).
+- `Assets/Packages/VFX/SimpleFX/`: SimpleFX asset pack providing particle effects, prefabs, and demo scenes. No license file is present in the repository.
+- `Assets/Packages/Text/TextMesh Pro/`: TextMesh Pro default asset package. Provided under standard Unity package licensing terms.
+- `Assets/Musics/`: Royalty-free and Patreon music tracks by artists including VOiD1 Gaming, GWriterStudio, neocrey, and ISAo. No standalone license text files are bundled in the directory.
+- `Assets/Sounds/`: Sound effects. Contains `license.pdf` documenting licensing for included audio assets.
