@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class Obstacle : MonoBehaviour
 {
@@ -52,11 +52,13 @@ public class Obstacle : MonoBehaviour
                 switch (eObstacle)
                 {
                     case EObstacle.normal:
-                        GameManager.instance.AddScore(value);
+                        GameManager.instance.AddScore(value, true, true);
                         break;
                     default:
+                        GameManager.instance.AddScore(value, true, true);
                         break;
                 }
+                CameraShake.Instance?.InduceStress(0.12f);
                 GameManager.instance.UpdateScore();
                 gameObject.SetActive(false);
             }

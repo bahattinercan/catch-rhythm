@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -36,6 +36,12 @@ public class Menu : MonoBehaviour, IDataPersistence
         stars = Resources.Load<IntSO>("PlayerStars_" + typeof(IntSO).Name);
         closedLock= Resources.Load<Sprite>("ClosedLock_"+typeof(Sprite).Name);
         openedLock = Resources.Load<Sprite>("OpenedLock_" + typeof(Sprite).Name);
+
+        if (SoundFeedback.Instance == null)
+        {
+            GameObject soundFeedbackGO = new GameObject("SoundFeedback");
+            soundFeedbackGO.AddComponent<SoundFeedback>();
+        }
     }
 
     // Start is called before the first frame update
@@ -142,7 +148,7 @@ public class Menu : MonoBehaviour, IDataPersistence
 
     public void RandomPlayButton()
     {
-        // satýn alýnmýþ þarkýlar içinden random þarký seç ver selected music indexe ekle
+        // satÄ±n alÄ±nmÄ±ÅŸ ÅŸarkÄ±lar iÃ§inden random ÅŸarkÄ± seÃ§ ver selected music indexe ekle
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
         List<MusicSO> boughtMusics = new List<MusicSO>();
         foreach (MusicSO music in musicListSO.musics)

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class ChangeColorObs : MonoBehaviour
 {
@@ -11,6 +11,8 @@ public class ChangeColorObs : MonoBehaviour
         {
             GameManager.instance.ChangePlayerTheme(eColor, eShape);
             GameManager.instance.PlayCollectParticle();
+            SoundFeedback.Instance?.PlayGatePass();
+            CameraShake.Instance?.InduceStress(0.35f);
             Destroy(transform.parent.gameObject);
         }
     }

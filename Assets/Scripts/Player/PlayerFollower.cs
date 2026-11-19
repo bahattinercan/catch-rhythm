@@ -9,6 +9,10 @@ public class PlayerFollower : MonoBehaviour
     {
         basePos = transform.position;
         playerTransform = GameObject.FindGameObjectWithTag("Player").transform;
+        if (GetComponent<CameraShake>() == null)
+        {
+            gameObject.AddComponent<CameraShake>();
+        }
     }
 
     private void LateUpdate()

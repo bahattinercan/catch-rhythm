@@ -4,18 +4,33 @@ using UnityEngine;
 public class LightOnAudio : MonoBehaviour
 {
     public int band;
-    public float minIntensity, maxIntensity;
-    private Light light;
+    public float minIntensity = 0.5f;
+    public float maxIntensity = 3.0f;
+    public float smoothSpeed = 15.0f;
+    public AudioPeer audioPeer;
+    private Light targetLight;
 
-    // Start is called before the first frame update
     private void Start()
     {
-        light = GetComponent<Light>();
+        targetLight = GetComponent<Light>();
+        if (audioPeer == null)
+        {
+            audioPeer = FindObjectOfType<AudioPeer>();
+        }
     }
 
-    // Update is called once per frame
     private void Update()
     {
-        //light.intensity = (AudioPeer.audioBandBuffer[band] * (maxIntensity - minIntensity)) + minIntensity;
+        if (audioPeer == null || band < 0 || band >= audioPeer.audioBandBuffer.Length)
+            return;
+
+        float bandValue = audioPeer.audioBandBuffer[band];
+        if (float.IsNaN(bandValue))
+        {
+            bandValue = 0f;
+        }
+
+        float targetIntensity = (bandValue * (maxIntensity - minIntensity)) + minIntensity;
+        targetLight.intensity = Mathf.Lerp(targetLight.intensity, targetIntensity, Time.deltaTime * smoothSpeed);
     }
 }

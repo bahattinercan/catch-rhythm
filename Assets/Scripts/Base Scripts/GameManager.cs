@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -105,6 +105,18 @@ public class GameManager : MonoBehaviour, IDataPersistence
         spawnShapeType = GetRandomShapeType();
         ChangeGameTheme(spawnColorType, spawnShapeType);
 
+        if (SoundFeedback.Instance == null)
+        {
+            GameObject soundFeedbackGO = new GameObject("SoundFeedback");
+            soundFeedbackGO.AddComponent<SoundFeedback>();
+        }
+
+        Canvas canvas = FindObjectOfType<Canvas>();
+        if (canvas != null && canvas.GetComponentInChildren<DamageVignetteUI>() == null)
+        {
+            canvas.gameObject.AddComponent<DamageVignetteUI>();
+        }
+
         score = 0;
         OnHpChanged?.Invoke(heath);
         OnScoreChanged?.Invoke(score);
@@ -209,7 +221,14 @@ public class GameManager : MonoBehaviour, IDataPersistence
 
     public void PlayCollectSound()
     {
-        audioSource.PlayOneShot(collectSound.clip);
+        if (SoundFeedback.Instance != null && collectSound != null)
+        {
+            SoundFeedback.Instance.PlayCollect(collectSound.clip);
+        }
+        else if (collectSound != null)
+        {
+            audioSource.PlayOneShot(collectSound.clip);
+        }
     }
 
     private void DecreaseTheSpawnDelay()
@@ -307,7 +326,7 @@ public class GameManager : MonoBehaviour, IDataPersistence
             antiColorType = GetRandomColorType();
         } while (spawnColorType == antiColorType);
 
-        // spawnlanacak küplerin rengini deðiþtir
+        // spawnlanacak kÃ¼plerin rengini deÄŸiÅŸtir
         spawnerWithAudio.goodMat = materials.GetMaterial(spawnColorType);
         spawnerWithAudio.badMat = materials.GetMaterial(antiColorType);
 
@@ -347,7 +366,7 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         Time.timeScale = 1;
 
-        // satýn alýnmýþ þarkýlar içinden random þarký seç ver selected music indexe ekle
+        // satÄ±n alÄ±nmÄ±ÅŸ ÅŸarkÄ±lar iÃ§inden random ÅŸarkÄ± seÃ§ ver selected music indexe ekle
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
         List<MusicSO> boughtMusics = new List<MusicSO>();
         foreach (MusicSO music in musicListSO.musics)
@@ -392,6 +411,14 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         --heath;
         OnHpChanged?.Invoke(heath);
+        if (SoundFeedback.Instance != null)
+        {
+            SoundFeedback.Instance.PlayDamage();
+        }
+        if (CameraShake.Instance != null)
+        {
+            CameraShake.Instance.InduceStress(0.85f);
+        }
         if (heath < 0)
         {
             heath = 0;
@@ -405,6 +432,10 @@ public class GameManager : MonoBehaviour, IDataPersistence
         PauseGame();
         eGameState = EGameState.gameover;
         SaveScore();
+        if (SoundFeedback.Instance != null)
+        {
+            SoundFeedback.Instance.PlayGameOver();
+        }
         OnGameFinished?.Invoke(score);
     }
 
@@ -413,6 +444,10 @@ public class GameManager : MonoBehaviour, IDataPersistence
         PauseGame();
         eGameState = EGameState.win;
         SaveScore();
+        if (SoundFeedback.Instance != null)
+        {
+            SoundFeedback.Instance.PlayVictory();
+        }
         OnGameFinished?.Invoke(score);
     }
 

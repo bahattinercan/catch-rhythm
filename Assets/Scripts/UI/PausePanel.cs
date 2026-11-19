@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PausePanel : MonoBehaviour
 {
@@ -25,6 +25,7 @@ public class PausePanel : MonoBehaviour
 
     public void Pause()
     {
+        SoundFeedback.Instance?.PlayUIClick();
         GameManager.instance.PauseGame();
         pauseButton.SetActive(false);
         pausePanel.SetActive(true);
@@ -32,6 +33,7 @@ public class PausePanel : MonoBehaviour
 
     public void Resume()
     {
+        SoundFeedback.Instance?.PlayUIClick();
         GameManager.instance.ResumeGame();
         pauseButton.SetActive(true);
         pausePanel.SetActive(false);
