@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +23,15 @@ public class ScorePanel : MonoBehaviour
         {
             starList[i].color = Resources.Load<ColorSO>("FilledStar_" + typeof(ColorSO).Name).color;
         }
-        scoreText.text = score.ToString();
+        int maxCombo = GameManager.instance.GetMaxCombo();
+        if (maxCombo > 1)
+        {
+            scoreText.text = $"{score}\n<size=50%>MAX COMBO: {maxCombo}</size>";
+        }
+        else
+        {
+            scoreText.text = score.ToString();
+        }
         cristalText.text = GameManager.instance.GetCristalValue().ToString();
     }
 }

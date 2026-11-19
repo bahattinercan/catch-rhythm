@@ -21,6 +21,8 @@ public class GameManager : MonoBehaviour, IDataPersistence
 
     public event Action<int> OnKeyChanged;
 
+    public event Action<int, int> OnComboChanged;
+
     // scriptable objects
     private MeshListSO playerMeshList;
 
@@ -40,6 +42,9 @@ public class GameManager : MonoBehaviour, IDataPersistence
 
     // variables
     private int score;
+    private int combo = 0;
+    private int maxCombo = 0;
+    private int comboMultiplier = 1;
 
     private int maxGoal = 1000; // maxGoal * .4 -> 1 star | .6 -> 2 star | 1 -> 3 star
     private int[] goals = new int[3];
@@ -112,9 +117,16 @@ public class GameManager : MonoBehaviour, IDataPersistence
         }
 
         Canvas canvas = FindObjectOfType<Canvas>();
-        if (canvas != null && canvas.GetComponentInChildren<DamageVignetteUI>() == null)
+        if (canvas != null)
         {
-            canvas.gameObject.AddComponent<DamageVignetteUI>();
+            if (canvas.GetComponentInChildren<DamageVignetteUI>() == null)
+            {
+                canvas.gameObject.AddComponent<DamageVignetteUI>();
+            }
+            if (canvas.GetComponentInChildren<ComboTextUI>() == null)
+            {
+                canvas.gameObject.AddComponent<ComboTextUI>();
+            }
         }
 
         score = 0;
@@ -196,7 +208,25 @@ public class GameManager : MonoBehaviour, IDataPersistence
 
     public void AddScore(int value, bool playParticle = true, bool playSound = false)
     {
-        score += value;
+        if (value > 0)
+        {
+            combo++;
+            if (combo > maxCombo)
+                maxCombo = combo;
+
+            if (combo >= 50) comboMultiplier = 4;
+            else if (combo >= 25) comboMultiplier = 3;
+            else if (combo >= 10) comboMultiplier = 2;
+            else comboMultiplier = 1;
+
+            score += value * comboMultiplier;
+            OnComboChanged?.Invoke(combo, comboMultiplier);
+        }
+        else
+        {
+            score += value;
+        }
+
         UpdateScore();
         if (playParticle)
             PlayCollectParticle();
@@ -407,9 +437,17 @@ public class GameManager : MonoBehaviour, IDataPersistence
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
+    public int GetMaxCombo()
+    {
+        return maxCombo;
+    }
+
     public void Fail()
     {
         --heath;
+        combo = 0;
+        comboMultiplier = 1;
+        OnComboChanged?.Invoke(combo, comboMultiplier);
         OnHpChanged?.Invoke(heath);
         if (SoundFeedback.Instance != null)
         {
