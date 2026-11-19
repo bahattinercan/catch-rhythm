@@ -68,9 +68,12 @@ public class AudioPeer : MonoBehaviour
     private void CheckForHighestBand()
     {
         highestBand = 0;
+        highestBand2 = 0;
         for (int i = 0; i < 8; i++)
         {
             float band = audioBand[i];
+            if (float.IsNaN(band)) band = 0f;
+
             if (band > highestBand)
             {
                 highestBand2 = highestBand;
@@ -91,8 +94,22 @@ public class AudioPeer : MonoBehaviour
             {
                 freqBandHighest[i] = freqBands[i];
             }
-            audioBand[i] = (freqBands[i] / freqBandHighest[i]);
-            audioBandBuffer[i] = (bandBuffer[i] / freqBandHighest[i]);
+            else
+            {
+                // Dynamic decay: 0.2% per frame prevents loud intros from silencing later sections
+                freqBandHighest[i] = Mathf.Max(0.2f, freqBandHighest[i] * 0.998f);
+            }
+
+            if (freqBandHighest[i] > 0.0001f)
+            {
+                audioBand[i] = Mathf.Clamp01(freqBands[i] / freqBandHighest[i]);
+                audioBandBuffer[i] = Mathf.Clamp01(bandBuffer[i] / freqBandHighest[i]);
+            }
+            else
+            {
+                audioBand[i] = 0f;
+                audioBandBuffer[i] = 0f;
+            }
         }
     }
 

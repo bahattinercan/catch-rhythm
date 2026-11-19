@@ -1,57 +1,46 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
     public float touchSpeed = 1f;
-    public Touch theTouch;
     public float keyboardSpeed = 10f;
+    private Touch theTouch;
 
-    private void FixedUpdate()
+    private void Update()
     {
-        /* dönme iþlemleri
+        float moveDelta = 0f;
+
         if (Input.GetKey(KeyCode.LeftArrow))
-            transform.Rotate(Vector3.back, turnSpeed * Time.deltaTime);
+        {
+            moveDelta -= keyboardSpeed * Time.deltaTime;
+        }
 
         if (Input.GetKey(KeyCode.RightArrow))
-            transform.Rotate(Vector3.forward, turnSpeed * Time.deltaTime);
+        {
+            moveDelta += keyboardSpeed * Time.deltaTime;
+        }
 
         if (Input.touchCount > 0)
         {
             theTouch = Input.GetTouch(0);
-
-            if (theTouch.phase == TouchPhase.Began)
+            if (theTouch.phase == TouchPhase.Moved || theTouch.phase == TouchPhase.Stationary)
             {
-                // start phase
-            }
-            else if (theTouch.phase == TouchPhase.Moved || theTouch.phase == TouchPhase.Ended)
-            {
-                transform.Rotate(Vector3.forward, touchSpeed * theTouch.deltaPosition.x * Time.deltaTime);
+                // Normalize by screen width for DPI-independent dragging
+                float screenFactor = 1080f / Mathf.Max(1f, Screen.width);
+                moveDelta += theTouch.deltaPosition.x * touchSpeed * screenFactor * Time.deltaTime * 5f;
             }
         }
-        */
 
-        if (Input.GetKey(KeyCode.LeftArrow))
-            transform.Translate(Vector3.left * keyboardSpeed * Time.deltaTime);
-
-        if (Input.GetKey(KeyCode.RightArrow))
-            transform.Translate(Vector3.right * keyboardSpeed * Time.deltaTime);
-
-        if (Input.touchCount > 0)
+        if (Mathf.Abs(moveDelta) > 0.0001f)
         {
-            theTouch = Input.GetTouch(0);
-
-            if (theTouch.phase == TouchPhase.Began)
-            {
-                // start phase
-            }
-            else if (theTouch.phase == TouchPhase.Moved || theTouch.phase == TouchPhase.Ended)
-            {
-                transform.Translate(Vector3.right * touchSpeed * theTouch.deltaPosition.x * Time.deltaTime);
-            }
+            transform.Translate(Vector3.right * moveDelta);
         }
-        if (transform.position.x > 3)
-            transform.position = new Vector3(2.99f, transform.position.y, transform.position.z);
-        if (transform.position.x < -3)
-            transform.position = new Vector3(-2.99f, transform.position.y, transform.position.z);
+
+        // Strictly enforce lane boundary clamp [-2.99f, 2.99f]
+        float clampedX = Mathf.Clamp(transform.position.x, -2.99f, 2.99f);
+        if (transform.position.x != clampedX)
+        {
+            transform.position = new Vector3(clampedX, transform.position.y, transform.position.z);
+        }
     }
 }

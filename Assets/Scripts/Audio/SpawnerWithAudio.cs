@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -34,7 +34,7 @@ public class SpawnerWithAudio : MonoBehaviour
             int randomSayi = Random.Range(0, 100);
             if (randomSayi < 80)
             {
-                // sa�a sola +1
+                // sağa sola +1
                 if (Random.Range(0, 2) == 0 ? true : false)
                 {
                     obsIndex--;
@@ -48,33 +48,27 @@ public class SpawnerWithAudio : MonoBehaviour
                         obsIndex = 3;
                 }
             }
-            spawnedGO.transform.GetChild(obsIndex).name = "good";
+            for (int i = 0; i < spawnedGO.transform.childCount; i++)
+            {
+                Transform child = spawnedGO.transform.GetChild(i);
+                Obstacle obs = child.GetComponent<Obstacle>();
+                MeshRenderer rend = child.childCount > 0 ? child.GetChild(0).GetComponent<MeshRenderer>() : null;
 
-            List<Transform> goods = new List<Transform>();
-            List<Transform> bads = new List<Transform>();
+                if (i == obsIndex)
+                {
+                    child.name = "good";
+                    if (obs != null) obs.color = GameManager.instance.spawnColorType;
+                    if (rend != null) rend.material = goodMat;
+                }
+                else
+                {
+                    child.name = "bad";
+                    if (obs != null) obs.color = GameManager.instance.antiColorType;
+                    if (rend != null) rend.material = badMat;
+                }
+            }
 
-            foreach (Transform child in spawnedGO.transform)
-            {
-                if (child.name == "good")
-                {
-                    goods.Add(child);
-                }
-                else if (child.name == "bad")
-                {
-                    bads.Add(child);
-                }
-            }
-            foreach (Transform item in goods)
-            {
-                item.GetComponent<Obstacle>().color = GameManager.instance.spawnColorType;
-                item.GetChild(0).GetComponent<MeshRenderer>().material = goodMat;
-            }
-            foreach (Transform item in bads)
-            {
-                item.GetComponent<Obstacle>().color = GameManager.instance.antiColorType;
-                item.GetChild(0).GetComponent<MeshRenderer>().material = badMat;
-            }
-            //CreateEmptySpacesInObs(spawnedGO.transform);
+            CreateEmptySpacesInObs(spawnedGO.transform);
             StartCoroutine(SpawnDelayCo());
         }
     }

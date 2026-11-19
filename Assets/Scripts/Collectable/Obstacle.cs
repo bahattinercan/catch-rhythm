@@ -49,15 +49,33 @@ public class Obstacle : MonoBehaviour
             PlayerColor pColor = other.GetComponent<PlayerColor>();
             if (color == pColor.color)
             {
+                int scoreToAdd = value;
                 switch (eObstacle)
                 {
                     case EObstacle.normal:
-                        GameManager.instance.AddScore(value, true, true);
+                        scoreToAdd = Mathf.Max(1, value);
+                        break;
+                    case EObstacle.multiplier:
+                        scoreToAdd = Mathf.Max(2, value * 2);
+                        CameraShake.Instance?.InduceStress(0.25f);
+                        break;
+                    case EObstacle.plus:
+                        scoreToAdd = Mathf.Max(5, value + 15);
+                        break;
+                    case EObstacle.divide:
+                        scoreToAdd = Mathf.Max(1, value / 2);
+                        break;
+                    case EObstacle.chance:
+                        scoreToAdd = (Random.value > 0.5f) ? (value * 3) : value;
+                        break;
+                    case EObstacle.minus:
+                        scoreToAdd = -Mathf.Abs(value);
                         break;
                     default:
-                        GameManager.instance.AddScore(value, true, true);
+                        scoreToAdd = value;
                         break;
                 }
+                GameManager.instance.AddScore(scoreToAdd, true, true);
                 CameraShake.Instance?.InduceStress(0.12f);
                 GameManager.instance.UpdateScore();
                 gameObject.SetActive(false);

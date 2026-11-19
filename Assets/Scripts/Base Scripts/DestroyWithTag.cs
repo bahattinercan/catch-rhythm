@@ -10,9 +10,5 @@ public class DestroyWithTag : MonoBehaviour
         {
             Destroy(collision.gameObject);
         }
-        if (collision.gameObject.CompareTag(tagg))
-        {
-            Destroy(collision.gameObject);
-        }
     }
 }

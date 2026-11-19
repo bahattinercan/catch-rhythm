@@ -54,13 +54,28 @@ public class Menu : MonoBehaviour, IDataPersistence
 
     public void SetMusicPanel(MusicSO music, Transform musicPanel)
     {
+        musicPanel.name = "musicPanel-" + music.id;
         musicPanel.SetParent(musicButtonContainer);
         musicPanel.localScale = Vector3.one;
         musicPanel.Find("image").GetComponent<Image>().sprite = music.image;
-        string[] musicStringList = music.clip.name.Split('-'); // 0. id, 1. music name, 2. artist name
 
-        musicPanel.Find("panel/musicNamePanel/text").GetComponent<TextMeshProUGUI>().text = musicStringList[1];
-        musicPanel.Find("panel/singerNamePanel/text").GetComponent<TextMeshProUGUI>().text = musicStringList[2];
+        string trackName = music.clip.name;
+        string artistName = "Catch Rhythm";
+
+        string[] musicStringList = music.clip.name.Split('-');
+        if (musicStringList.Length >= 3)
+        {
+            trackName = musicStringList[1].Trim();
+            artistName = musicStringList[2].Trim();
+        }
+        else if (musicStringList.Length == 2)
+        {
+            trackName = musicStringList[0].Trim();
+            artistName = musicStringList[1].Trim();
+        }
+
+        musicPanel.Find("panel/musicNamePanel/text").GetComponent<TextMeshProUGUI>().text = trackName;
+        musicPanel.Find("panel/singerNamePanel/text").GetComponent<TextMeshProUGUI>().text = artistName;
         
         TimeSpan time = TimeSpan.FromSeconds(music.clip.length);
         musicPanel.Find("panel/musicTimePanel/text").GetComponent<TextMeshProUGUI>().text = time.ToString(@"m\:ss");
@@ -137,6 +152,15 @@ public class Menu : MonoBehaviour, IDataPersistence
 
     public void ReklamButton(int id)
     {
+        musicListSO.musics[id].canPlay = true;
+        Transform musicPanel = musicButtonContainer.Find("musicPanel-" + id);
+        if (musicPanel != null)
+        {
+            int price = (int)musicListSO.musics[id].clip.length * 4;
+            MusicPanelButtons(musicListSO.musics[id], musicPanel, price);
+        }
+        DataPersistenceManager.instance.SaveGame();
+        SoundFeedback.Instance?.PlayVictory();
     }
 
     public void PlayButton(int id)
