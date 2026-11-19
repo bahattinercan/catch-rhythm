@@ -27,6 +27,7 @@ public class AudioPeer : MonoBehaviour
         GameManager.instance.OnGameResumed += GameResumed;
         AudioProfile(audioProfileFloat); // new
         audioSource = GetComponent<AudioSource>();
+        audioSource.volume = PlayerPrefs.GetFloat("MusicVolume", 1.0f);
         audioSource.clip = GameManager.instance.musicSO.clip;
         if (playOnStart)
             audioSource.Play();

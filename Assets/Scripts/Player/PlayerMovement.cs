@@ -25,9 +25,10 @@ public class PlayerMovement : MonoBehaviour
             theTouch = Input.GetTouch(0);
             if (theTouch.phase == TouchPhase.Moved || theTouch.phase == TouchPhase.Stationary)
             {
-                // Normalize by screen width for DPI-independent dragging
+                // Normalize by screen width for DPI-independent dragging with user sensitivity
+                float sensitivity = PlayerPrefs.GetFloat("TouchSensitivity", 1.0f);
                 float screenFactor = 1080f / Mathf.Max(1f, Screen.width);
-                moveDelta += theTouch.deltaPosition.x * touchSpeed * screenFactor * Time.deltaTime * 5f;
+                moveDelta += theTouch.deltaPosition.x * touchSpeed * sensitivity * screenFactor * Time.deltaTime * 5f;
             }
         }
 

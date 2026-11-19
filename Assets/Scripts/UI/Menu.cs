@@ -50,6 +50,50 @@ public class Menu : MonoBehaviour, IDataPersistence
         cristalText = GameObject.Find("cristalHolder/text").GetComponent<TextMeshProUGUI>();
         starText = GameObject.Find("starHolder/text").GetComponent<TextMeshProUGUI>();
         GameObject.Find("randomMusicButton").GetComponent<Button>().onClick.AddListener(RandomPlayButton);
+
+        Canvas canvas = FindObjectOfType<Canvas>();
+        if (canvas != null)
+        {
+            if (canvas.GetComponentInChildren<SettingsModalUI>() == null)
+                canvas.gameObject.AddComponent<SettingsModalUI>();
+
+            if (canvas.GetComponentInChildren<PurchaseConfirmationUI>() == null)
+                canvas.gameObject.AddComponent<PurchaseConfirmationUI>();
+
+            if (canvas.GetComponentInChildren<SongSearchUI>() == null)
+                canvas.gameObject.AddComponent<SongSearchUI>();
+
+            CreateSettingsButton(canvas.transform);
+        }
+    }
+
+    private void CreateSettingsButton(Transform canvasTransform)
+    {
+        GameObject btnGO = new GameObject("SettingsButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        btnGO.transform.SetParent(canvasTransform, false);
+
+        RectTransform rt = btnGO.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.92f, 0.95f);
+        rt.anchorMax = new Vector2(0.92f, 0.95f);
+        rt.sizeDelta = new Vector2(50, 50);
+
+        btnGO.GetComponent<Image>().color = new Color(0.2f, 0.25f, 0.35f, 0.9f);
+        btnGO.GetComponent<Button>().onClick.AddListener(() =>
+        {
+            SettingsModalUI.Instance?.Open();
+        });
+
+        GameObject iconGO = new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI));
+        iconGO.transform.SetParent(btnGO.transform, false);
+        TextMeshProUGUI tmp = iconGO.GetComponent<TextMeshProUGUI>();
+        tmp.text = "*";
+        tmp.fontSize = 32f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        iconGO.GetComponent<RectTransform>().sizeDelta = Vector2.zero;
+        iconGO.GetComponent<RectTransform>().anchorMin = Vector2.zero;
+        iconGO.GetComponent<RectTransform>().anchorMax = Vector2.one;
     }
 
     public void SetMusicPanel(MusicSO music, Transform musicPanel)
@@ -143,11 +187,28 @@ public class Menu : MonoBehaviour, IDataPersistence
 
     public void CristalButton(int id, int cristalCost, Transform musicPanel)
     {
-        cristals.value -= cristalCost;
-        cristalText.text = cristals.value.ToString();
-        OnCristalChanged?.Invoke(cristals.value);
-        musicListSO.musics[id].canPlay = true;
-        MusicPanelButtons(musicListSO.musics[id], musicPanel, cristalCost);
+        string songTitle = musicPanel.Find("panel/musicNamePanel/text")?.GetComponent<TextMeshProUGUI>()?.text ?? "Song";
+        if (PurchaseConfirmationUI.Instance != null)
+        {
+            PurchaseConfirmationUI.Instance.PromptPurchase(id, songTitle, cristalCost, cristals.value, () =>
+            {
+                cristals.value -= cristalCost;
+                cristalText.text = cristals.value.ToString();
+                OnCristalChanged?.Invoke(cristals.value);
+                musicListSO.musics[id].canPlay = true;
+                MusicPanelButtons(musicListSO.musics[id], musicPanel, cristalCost);
+                DataPersistenceManager.instance.SaveGame();
+                SoundFeedback.Instance?.PlayVictory();
+            });
+        }
+        else
+        {
+            cristals.value -= cristalCost;
+            cristalText.text = cristals.value.ToString();
+            OnCristalChanged?.Invoke(cristals.value);
+            musicListSO.musics[id].canPlay = true;
+            MusicPanelButtons(musicListSO.musics[id], musicPanel, cristalCost);
+        }
     }
 
     public void ReklamButton(int id)

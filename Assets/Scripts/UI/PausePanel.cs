@@ -16,6 +16,18 @@ public class PausePanel : MonoBehaviour
         }
         pausePanel.SetActive(false);
         GameManager.instance.OnGameFinished += GameManager_OnGameFinished;
+
+        Canvas canvas = FindObjectOfType<Canvas>();
+        if (canvas != null && canvas.GetComponentInChildren<SettingsModalUI>() == null)
+        {
+            canvas.gameObject.AddComponent<SettingsModalUI>();
+        }
+    }
+
+    public void OpenSettings()
+    {
+        SoundFeedback.Instance?.PlayUIClick();
+        SettingsModalUI.Instance?.Open();
     }
 
     private void GameManager_OnGameFinished(int obj)

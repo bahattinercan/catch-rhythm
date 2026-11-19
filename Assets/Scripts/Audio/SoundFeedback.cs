@@ -30,8 +30,17 @@ public class SoundFeedback : MonoBehaviour
         }
         sfxAudioSource.playOnAwake = false;
         sfxAudioSource.spatialBlend = 0f; // 2D Sound
+        sfxAudioSource.volume = PlayerPrefs.GetFloat("SFXVolume", 1.0f);
 
         GenerateProceduralClipsIfNeeded();
+    }
+
+    public void SetVolume(float vol)
+    {
+        if (sfxAudioSource != null)
+        {
+            sfxAudioSource.volume = Mathf.Clamp01(vol);
+        }
     }
 
     private void GenerateProceduralClipsIfNeeded()
