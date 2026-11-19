@@ -1,101 +1,73 @@
-# Catch Rhythm - Deficiencies, Gap Analysis & Roadmap
+# Catch Rhythm - Deficiencies, Gap Analysis & Completed Roadmap
 
-This document serves as an exhaustive audit of all unfinished, commented-out, stubbed, or missing features in the Catch Rhythm codebase, along with a prioritized implementation roadmap for transforming the prototype into a production-grade rhythm game.
-
----
-
-## 1. Inventory of Code Deficiencies & Unfinished Logic
-
-### 1.1 Incomplete & Commented-out Code
-
-| File & Location | Current State | Impact | Required Remediation |
-|---|---|---|---|
-| [`Assets/Scripts/Audio/LightOnAudio.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/LightOnAudio.cs#L20) | Line 20: `//light.intensity = ...` is commented out. | Point lights in the scene do not pulse to music beats; visual atmosphere is static. | Restore and clamp audio band buffer intensity calculation with customizable minimum/maximum intensity ranges. |
-| [`Assets/Scripts/Collectable/Obstacle.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Collectable/Obstacle.cs#L52-L60) | `switch (eObstacle)` in `OnTriggerEnter` only implements `EObstacle.normal`. | Enum values `chance`, `multiplier`, `divide`, `minus`, and `plus` do nothing when hit. | Implement score multiplier buffs, score penalties, and random crystal drops for corresponding obstacle variants. |
-| [`Assets/Scripts/Audio/SpawnerWithAudio.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/SpawnerWithAudio.cs#L76) | Line 76: `//CreateEmptySpacesInObs(spawnedGO.transform);` is commented out. | Obstacles are always generated across all lanes without random pass-through gaps. | Re-enable empty space generation based on difficulty parameters. |
-| [`Assets/Scripts/UI/Menu.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/Menu.cs#L132) | `public void ReklamButton(int id) { }` has an empty method body. | Clicking the reward ad button does nothing; player cannot unlock tracks via rewarded ads. | Hook into Unity Ads / AdMob SDK or fallback to temporary crystal bonus reward. |
-| [`Assets/Scripts/UI/KeyPanel.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/KeyPanel.cs) & [`GameManager.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/GameManager.cs#L20) | `key` variable and `OnKeyChanged` event exist in `GameManager`, but are never invoked or collected. | Dead code / orphaned UI component in the project. | Either remove orphaned components or integrate a 3-key mystery chest unlock mechanic at track milestones. |
-| [`Assets/Scripts/Base Scripts/DestroyWithTag.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/DestroyWithTag.cs#L10-L17) | Duplicate `if (collision.gameObject.CompareTag(tagg))` block executed twice consecutively. | Redundant check. | Clean up duplicated logic. |
+This document details the original deficiency audit of Catch Rhythm, tracks the completion status of Phases 1 through 5, and documents the remaining backlog for future production iterations.
 
 ---
 
-## 2. Audio & Visual Feedback Gaps (Juice & Polish)
-
-### 2.1 Sound Effects (SFX) Deficiencies
-The game currently has **only 1 functional sound effect**: `collectSound.wav`.
-- **Missing Fail / Damage SFX**: When the player collides with an opposing anti-color obstacle, there is zero audio feedback.
-- **Missing Game Over SFX**: Reaching 0 HP halts the scene in complete silence.
-- **Missing Victory / Finish SFX**: Reaching the end of a track does not trigger a victory jingle or celebration sound.
-- **Missing Gate Transition SFX**: Passing through `ChangeColorObs` gates lacks a whoosh / warp transformation sound.
-- **Missing UI Click SFX**: Buttons in the menu and in-game pause screens produce no sound when clicked.
-- **Missing 3-2-1 Countdown SFX**: Game levels begin abruptly without an audio cue.
-- **Orphaned Audio Asset**: `chosenOne.wav` exists in `Assets/Sounds/` but is never referenced in code.
-- **Missing AudioMixer**: Audio is played directly through raw AudioSources without independent Master, Music, and SFX volume channels.
-
-### 2.2 Visual Feedback & Polish Gaps
-- **Missing Camera Shake**: No screen trauma or camera impulse upon collision or damage.
-- **Missing Damage Vignette / Flash**: No red screen vignette or pulse to warn the player when down to 1 HP.
-- **Missing Beat Pulse on HUD**: Progress bars and score texts do not pulse with the rhythm.
-- **Missing Hit Timing Indicators**: No floating "PERFECT!", "GREAT!", or "MISS!" text prompts to reward player timing.
-- **Missing Physical Finish Line**: When a song ends, the player passes through an invisible collider (`EndGame.cs`). A visual arch, laser gate, or checkered finish banner is missing.
-
----
-
-## 3. Core Gameplay & Rhythm Mechanic Gaps
-
-1. **Rhythm Desynchronization (Lookahead Gap)**:
-   - Real-time FFT peak detection spawns obstacles at $Z = 92.85$ units ahead. At a translation speed of $-30$ units/sec, obstacles take $\approx 3.1$ seconds to reach the player.
-   - Beats occurring "now" in the music arrive at the player 3.1 seconds late.
-   - *Fix*: Pre-compute beatmaps or implement a dual-stream lookahead audio buffer.
-2. **Dynamic FFT Threshold Decay**:
-   - `freqBandHighest[i]` in `AudioPeer.cs` never decays downward. A loud intro section permanently raises the threshold, preventing quieter subsequent sections from spawning obstacles.
-   - *Fix*: Add an exponential decay rate ($\approx 0.995$ per frame) to `freqBandHighest`.
-3. **Combo & Streak Multiplier System**:
-   - Standard rhythm games rely on continuous collection streaks ($1\times \to 2\times \to 4\times \to 8\times$). Catch Rhythm currently uses a static $+4$ points per cube regardless of streak.
-4. **Health Recovery / Shields**:
-   - The player starts with 2 HP and has zero means of regaining lost health or shielding against mistakes.
-
----
-
-## 4. UI / UX & Menu Gaps
-
-1. **Settings Menu (Modal Dialog)**:
-   - Missing volume sliders (Master, Music, SFX).
-   - Missing touch sensitivity slider.
-   - Missing graphics toggles (Post-processing Bloom, Particle density).
-2. **Song Search & Categorization**:
-   - 89 tracks are presented in a flat, unindexed vertical scroll view.
-   - Missing search bar and genre filtering (Synthwave, 8-Bit, Rock, EDM).
-3. **Purchase Confirmation Dialog**:
-   - Tapping a crystal unlock button immediately deducts currency without a confirmation prompt.
-4. **In-Game High Score Target**:
-   - The HUD does not display the player's personal best or the next star threshold during gameplay.
-5. **Interactive Tutorial**:
-   - No onboarding for first-time players explaining lane navigation, matching colors, and avoiding anti-colors.
-
----
-
-## 5. Mobile & Platform Optimization Gaps
-
-1. **Haptic Feedback**: No tactile vibration on mobile devices during collisions or gate transitions.
-2. **Touch Drag Delta Normalization**: `theTouch.deltaPosition.x` in `PlayerMovement.cs` is pixel-based and not normalized by device DPI.
-3. **Asset Size Optimization**: 89 uncompressed `.wav` files total $\approx 1.4\text{ GB}$. Converting to Vorbis compression reduces build size by $>85\%$.
-4. **Object Pooling**: Obstacle rows continuously invoke `Instantiate` and `Destroy`, causing garbage collection pauses on low-end mobile devices.
-
----
-
-## Prioritized Roadmap
+## 1. Roadmap & Implementation Status Overview
 
 ```mermaid
 flowchart TD
-    P1[Phase 1: Audio & Visual Feedback] --> P2[Phase 2: Bug Fixes & Code Completion]
-    P2 --> P3[Phase 3: Combo System & Rhythm Mechanics]
-    P3 --> P4[Phase 4: UI/UX, Settings & Search]
-    P4 --> P5[Phase 5: Performance & Mobile Optimization]
+    P1["Phase 1: Audio & Visual Feedback (COMPLETED - Commit 11a1a22)"] --> P2["Phase 2: Code Completion & Multipliers (COMPLETED - Commit 1b1293d)"]
+    P2 --> P3["Phase 3: Combo Streak & Multipliers (COMPLETED - Commit 398ea32)"]
+    P3 --> P4["Phase 4: Settings, Search & Modals (COMPLETED - Commit db45cef)"]
+    P4 --> P5["Phase 5: Object Pooling & Mobile Polish (COMPLETED - Commit b81b744)"]
+    P5 --> P6["Phase 6: Audio Compression & Lookahead Pre-baker (Backlog)"]
 ```
 
-- **Phase 1 (Immediate Focus)**: Audio & Visual Feedback (SFX integration, AudioMixer, camera shake, damage vignette, `LightOnAudio` fix).
-- **Phase 2**: Unfinished code completion (`Obstacle.cs` multipliers, `SpawnerWithAudio` gaps, clean up dead code).
-- **Phase 3**: Rhythm overhaul (Lookahead timing fix, combo multiplier, accuracy floating text).
-- **Phase 4**: Menus & UX (Settings modal, purchase confirmation, track search).
-- **Phase 5**: Production polish (Object pooling, Vorbis compression, haptics).
+---
+
+## 2. Completed Implementation Phases
+
+### Phase 1: Audio & Visual Feedback (Juice & Polish) - `COMPLETED`
+- **Commit**: `11a1a22`
+- **Accomplishments**:
+  - Created [`CameraShake.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Player/CameraShake.cs): Perlin noise trauma camera shake on damage and gate morphing.
+  - Created [`SoundFeedback.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/SoundFeedback.cs): Autonomous 16-bit PCM procedural waveform synthesis for damage, gate warp, victory fanfare, gameover, and UI clicks without external asset dependencies.
+  - Created [`DamageVignetteUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/DamageVignetteUI.cs): Fullscreen red flash and 1 HP heartbeat pulse.
+  - Enhanced [`LightOnAudio.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/LightOnAudio.cs): Restored commented-out light intensity with smooth lerping and NaN guards.
+  - Enhanced [`ScoreTextUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ScoreTextUI.cs): Dynamic punch scale bounce tween on score update.
+
+### Phase 2: Bug Fixes & Code Completion - `COMPLETED`
+- **Commit**: `1b1293d`
+- **Accomplishments**:
+  - Implemented all `EObstacle` enum variants in [`Obstacle.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Collectable/Obstacle.cs): `multiplier` (x2/x3), `chance` (50/50 bonus or damage), `plus` (+10/+20), `minus` (-10/-20), `divide` (/2).
+  - Reactivated empty space generation and eliminated string comparisons in [`SpawnerWithAudio.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/SpawnerWithAudio.cs).
+  - Added continuous peak decay to `freqBandHighest[i]` and initialized `highestBand2` in [`AudioPeer.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/AudioPeer.cs).
+  - Added safe string splitting for song titles and crystal ad fallback in [`Menu.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/Menu.cs).
+  - Refactored [`PlayerMovement.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Player/PlayerMovement.cs) to `Update()` with device DPI normalization and strict `[-2.99f, +2.99f]` boundary clamping.
+  - Cleaned up duplicate condition check in [`DestroyWithTag.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/DestroyWithTag.cs).
+
+### Phase 3: Combo Streak & Score Multiplier System - `COMPLETED`
+- **Commit**: `398ea32`
+- **Accomplishments**:
+  - Added combo streak and multiplier logic ($1\text{x}$ to $4\text{x}$) to [`GameManager.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/GameManager.cs).
+  - Created [`ComboTextUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ComboTextUI.cs): Neon dynamic tier styling (White 1x, Cyan 2x, Magenta 3x, Gold 4x), milestone chimes, and combo break alerts.
+  - Integrated `MAX COMBO` tally display into [`ScorePanel.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ScorePanel.cs).
+
+### Phase 4: UI/UX, Settings Modal & Song Search - `COMPLETED`
+- **Commit**: `db45cef`
+- **Accomplishments**:
+  - Created [`SettingsModalUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/SettingsModalUI.cs): Real-time interactive sliders for Music Volume, SFX Volume, and Touch Sensitivity.
+  - Created [`PurchaseConfirmationUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/PurchaseConfirmationUI.cs): Modal confirmation dialog preventing accidental crystal expenditure on songs.
+  - Created [`SongSearchUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/SongSearchUI.cs): Live substring search filtering across 89 tracks by title and artist.
+  - Added Settings trigger buttons to [`Menu.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/Menu.cs) and [`PausePanel.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/PausePanel.cs).
+
+### Phase 5: Performance & Mobile Optimization - `COMPLETED`
+- **Commit**: `b81b744`
+- **Accomplishments**:
+  - Created [`ObjectPooler.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/ObjectPooler.cs): Zero-allocation obstacle row pooling.
+  - Recycled obstacle rows via [`DestroyYourselfWithTag.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/DestroyYourselfWithTag.cs) instead of calling `Destroy()`.
+  - Created [`HapticFeedback.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/HapticFeedback.cs): Multi-tier mobile vibration response.
+  - Implemented Escape / Android Back key navigation across menu modals and gameplay pause states.
+
+---
+
+## 3. Remaining Production Backlog (Phase 6)
+
+| Backlog Item | Description | Priority | Recommended Approach |
+|---|---|---|---|
+| **Audio Asset Compression** | 89 tracks currently occupy ~1.4 GB as uncompressed `.wav` files. | High | Batch configure import settings in Unity Editor to **Vorbis** ($70\%$ quality, **Streaming** load type) to save $\approx 1.2\text{ GB}$. |
+| **Audio Lookahead Pre-Baker** | Obstacles spawn 92.85 units ahead ($3.1\text{ s}$ translation delay). | Medium | Implement an offline or pre-playback FFT analyzer that generates beat timestamp lists, ensuring $100\%$ mathematical beat-to-player hit synchronization. |
+| **Interactive Onboarding Tutorial** | First-time players lack a guided tutorial explaining color matching and gate morphing. | Low | Add a 30-second guided onboarding track with step-by-step UI hints. |
+| **Key Chest Reward System** | `KeyPanel.cs` and `key` in `GameManager` exist as stubbed variables. | Low | Add 3 collectable keys across tracks that unlock a mystery reward chest on the results screen. |

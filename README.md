@@ -2,7 +2,16 @@
 
 Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Unity. Players guide a runner across horizontal lanes using keyboard arrow keys or touch drag controls to collect rhythmic obstacles moving down a track. Obstacle spawning is driven in real time by an audio spectrum analyzer that decomposes playing music into frequency bands via Fast Fourier Transform (FFT). Players must steer into obstacles matching their current color while dodging conflicting anti-color obstacles, collecting crystals, and adapting when color-changing gates alter their shape and target color. The project includes track unlocking via in-game crystals, tiered 3-star score goals, and persistent JSON save data. This repository is a personal prototype and demo project, not a maintained product, with the last substantial work committed in 2022.
 
-> **Full Documentation**: For detailed Game Design (GDD), technical architecture diagrams, mathematical balance formulas, audio spectrum analysis pipeline, and developer guides, see [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
+> **Comprehensive Documentation Suite**:
+> - [**Documentation Hub & Portal**](docs/INDEX.md)
+> - [**System Architecture & Subsystems**](docs/ARCHITECTURE.md)
+> - [**Audio Engineering & Synthesis Pipeline**](docs/AUDIO_ENGINEERING.md)
+> - [**Game Design Document (GDD)**](docs/GAME_DESIGN.md)
+> - [**API & Component Reference**](docs/API_REFERENCE.md)
+> - [**Performance & Optimization Guide**](docs/OPTIMIZATION_GUIDE.md)
+> - [**Testing & QA Manual**](docs/TESTING_AND_QA.md)
+> - [**Complete Specification (Legacy Hub)**](docs/DOCUMENTATION.md)
+> - [**Roadmap & Deficiencies Audit**](docs/DEFICIENCIES_AND_ROADMAP.md)
 
 ## Gameplay
 
