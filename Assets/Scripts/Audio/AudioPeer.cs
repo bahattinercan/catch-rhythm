@@ -3,6 +3,15 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class AudioPeer : MonoBehaviour
 {
+    public static AudioPeer instance;
+
+    [Header("Lookahead System (Beat Synchronization)")]
+    [Tooltip("Enables dual-stream audio lookahead. Analyzes audio ahead of time so obstacles reach player on exact beat.")]
+    public bool useLookahead = true;
+    [Tooltip("Time offset in seconds (spawnDistance 92.85 / trackSpeed 30.0 = 3.095s)")]
+    public float lookaheadTime = 3.095f;
+
+    // Audible Audio Source (heard by player, drives visualizers and lights)
     private AudioSource audioSource;
     private float[] samples = new float[512];
     private float[] freqBands = new float[8];
@@ -11,65 +20,235 @@ public class AudioPeer : MonoBehaviour
     public float[] freqBandHighest = new float[8];
     public float[] audioBand = new float[8];
     public float[] audioBandBuffer = new float[8];
-    public float audioProfileFloat = 5; // new
 
-    // spawn variables
-    public float highestBand = 0, highestBand2 = 0;
+    // Lookahead Audio Source (silent analyzer, drives obstacle spawner)
+    private AudioSource leadAudioSource;
+    private float[] leadSamples = new float[512];
+    private float[] leadFreqBands = new float[8];
+    public float[] leadFreqBandHighest = new float[8];
+    public float[] leadAudioBand = new float[8];
 
-    private float sampleMultiplier;
+    public float audioProfileFloat = 5f;
+
+    // Spawner Peak Variables (read by SpawnerWithAudio)
+    public float highestBand = 0f, highestBand2 = 0f;
+
+    private float sampleMultiplier = 1f;
     public bool playOnStart = false;
     public bool isStop = false;
 
-    // Start is called before the first frame update
-    private void Start()
+    private void Awake()
     {
-        GameManager.instance.OnGamePaused += GamePaused;
-        GameManager.instance.OnGameResumed += GameResumed;
-        AudioProfile(audioProfileFloat); // new
-        audioSource = GetComponent<AudioSource>();
-        audioSource.volume = PlayerPrefs.GetFloat("MusicVolume", 1.0f);
-        audioSource.clip = GameManager.instance.musicSO.clip;
-        if (playOnStart)
-            audioSource.Play();
-
-        sampleMultiplier = Mathf.Pow(audioSource.volume, -1);
+        instance = this;
     }
 
-    // Update is called once per frame
+    private void Start()
+    {
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.OnGamePaused += GamePaused;
+            GameManager.instance.OnGameResumed += GameResumed;
+        }
+
+        AudioProfile(audioProfileFloat);
+        audioSource = GetComponent<AudioSource>();
+        audioSource.volume = PlayerPrefs.GetFloat("MusicVolume", 1.0f);
+        if (GameManager.instance != null && GameManager.instance.musicSO != null)
+        {
+            audioSource.clip = GameManager.instance.musicSO.clip;
+        }
+
+        sampleMultiplier = audioSource.volume > 0.001f ? Mathf.Pow(audioSource.volume, -1) : 1f;
+
+        // Synchronize MusicController delay with lookahead setting
+        MusicController mc = GetComponent<MusicController>();
+        if (mc != null)
+        {
+            mc.startDelay = useLookahead ? lookaheadTime : 0f;
+        }
+
+        if (useLookahead && audioSource.clip != null)
+        {
+            InitializeLeadAudioSource();
+        }
+        else if (playOnStart)
+        {
+            audioSource.Play();
+        }
+    }
+
+    private void InitializeLeadAudioSource()
+    {
+        // Create an inaudible lead audio source for ahead-of-time FFT analysis
+        GameObject leadGO = new GameObject("LeadAudioSource");
+        leadGO.transform.SetParent(transform);
+        leadGO.transform.position = transform.position + Vector3.up * 10000f; // Far away for 3D rolloff silence
+
+        leadAudioSource = leadGO.AddComponent<AudioSource>();
+        leadAudioSource.clip = audioSource.clip;
+        leadAudioSource.volume = 1.0f;
+        leadAudioSource.spatialBlend = 1.0f; // 3D audio rolloff ensures inaudible at listener
+        leadAudioSource.minDistance = 1.0f;
+        leadAudioSource.maxDistance = 2.0f;
+        leadAudioSource.loop = false;
+        leadAudioSource.playOnAwake = false;
+
+        for (int i = 0; i < 8; i++)
+        {
+            leadFreqBandHighest[i] = audioProfileFloat;
+        }
+
+        // Start silent lookahead stream immediately at t=0
+        leadAudioSource.Play();
+    }
+
     private void Update()
     {
         if (isStop)
-            audioSource.Stop();
-        GetSpectrumAudioSource();
-        MakeFrequencyBands();
-        BandBuffer();
-        CreateAudioBands();
-        CheckForHighestBand();
+        {
+            if (audioSource != null && audioSource.isPlaying) audioSource.Stop();
+            if (leadAudioSource != null && leadAudioSource.isPlaying) leadAudioSource.Stop();
+            return;
+        }
+
+        // 1. Process Audible Stream (powers AudioCube, LightOnAudio, HUD punch)
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            GetSpectrumAudioSource();
+            MakeFrequencyBands();
+            BandBuffer();
+            CreateAudioBands();
+        }
+        else
+        {
+            // Damp visualizer bands to zero while waiting for audible start
+            for (int i = 0; i < 8; i++)
+            {
+                audioBand[i] = 0f;
+                audioBandBuffer[i] = Mathf.Max(0f, audioBandBuffer[i] - Time.deltaTime * 2f);
+            }
+        }
+
+        // 2. Process Lookahead Stream (powers SpawnerWithAudio obstacle row spawning)
+        if (useLookahead && leadAudioSource != null && leadAudioSource.isPlaying)
+        {
+            GetLeadSpectrum();
+            MakeLeadFrequencyBands();
+            CreateLeadAudioBands();
+            CheckForLeadHighestBand();
+        }
+        else
+        {
+            // Fallback: evaluate highestBand from audible stream
+            CheckForHighestBand();
+        }
     }
 
     private void GamePaused(object sender, System.EventArgs e)
     {
-        audioSource.Pause();
+        if (audioSource != null && audioSource.isPlaying)
+            audioSource.Pause();
+        if (leadAudioSource != null && leadAudioSource.isPlaying)
+            leadAudioSource.Pause();
     }
 
     public void GameResumed(object sender, System.EventArgs e)
     {
-        audioSource.UnPause();
+        if (audioSource != null)
+            audioSource.UnPause();
+        if (leadAudioSource != null)
+            leadAudioSource.UnPause();
     }
 
-    // new
     private void AudioProfile(float value)
     {
         for (int i = 0; i < 8; i++)
         {
             freqBandHighest[i] = value;
+            leadFreqBandHighest[i] = value;
+        }
+    }
+
+    #region Audible Stream Processing (Visualizers & Lights)
+
+    private void GetSpectrumAudioSource()
+    {
+        audioSource.GetSpectrumData(samples, 0, FFTWindow.Blackman);
+        for (int i = 0; i < samples.Length; i++)
+        {
+            samples[i] *= sampleMultiplier;
+        }
+    }
+
+    private void MakeFrequencyBands()
+    {
+        int count = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            float average = 0;
+            int sampleCount = (int)Mathf.Pow(2, i) * 2;
+            if (i == 7) sampleCount += 2;
+
+            for (int j = 0; j < sampleCount; j++)
+            {
+                average += samples[count] * (count + 1);
+                count++;
+            }
+            average /= count;
+            freqBands[i] = average * 10f;
+        }
+    }
+
+    private void BandBuffer()
+    {
+        for (int g = 0; g < 8; g++)
+        {
+            if (freqBands[g] > bandBuffer[g])
+            {
+                bandBuffer[g] = freqBands[g];
+                bufferDecrease[g] = .002f;
+            }
+            if (freqBands[g] < bandBuffer[g])
+            {
+                bandBuffer[g] -= bufferDecrease[g];
+                bufferDecrease[g] *= 1.2f;
+            }
+        }
+    }
+
+    private void CreateAudioBands()
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            if (freqBands[i] > freqBandHighest[i])
+            {
+                freqBandHighest[i] = freqBands[i];
+            }
+            else
+            {
+                // Dynamic decay: 0.2% per frame prevents loud sections from muting later quiet sections
+                freqBandHighest[i] = Mathf.Max(0.2f, freqBandHighest[i] * 0.998f);
+            }
+
+            if (freqBandHighest[i] > 0.0001f)
+            {
+                float band = freqBands[i] / freqBandHighest[i];
+                float buffer = bandBuffer[i] / freqBandHighest[i];
+                audioBand[i] = float.IsNaN(band) ? 0f : Mathf.Clamp01(band);
+                audioBandBuffer[i] = float.IsNaN(buffer) ? 0f : Mathf.Clamp01(buffer);
+            }
+            else
+            {
+                audioBand[i] = 0f;
+                audioBandBuffer[i] = 0f;
+            }
         }
     }
 
     private void CheckForHighestBand()
     {
-        highestBand = 0;
-        highestBand2 = 0;
+        highestBand = 0f;
+        highestBand2 = 0f;
         for (int i = 0; i < 8; i++)
         {
             float band = audioBand[i];
@@ -87,92 +266,79 @@ public class AudioPeer : MonoBehaviour
         }
     }
 
-    private void CreateAudioBands()
-    {
-        for (int i = 0; i < 8; i++)
-        {
-            if (freqBands[i] > freqBandHighest[i])
-            {
-                freqBandHighest[i] = freqBands[i];
-            }
-            else
-            {
-                // Dynamic decay: 0.2% per frame prevents loud intros from silencing later sections
-                freqBandHighest[i] = Mathf.Max(0.2f, freqBandHighest[i] * 0.998f);
-            }
+    #endregion Audible Stream Processing
 
-            if (freqBandHighest[i] > 0.0001f)
-            {
-                audioBand[i] = Mathf.Clamp01(freqBands[i] / freqBandHighest[i]);
-                audioBandBuffer[i] = Mathf.Clamp01(bandBuffer[i] / freqBandHighest[i]);
-            }
-            else
-            {
-                audioBand[i] = 0f;
-                audioBandBuffer[i] = 0f;
-            }
-        }
+    #region Lookahead Stream Processing (Spawner Ahead-of-Time)
+
+    private void GetLeadSpectrum()
+    {
+        leadAudioSource.GetSpectrumData(leadSamples, 0, FFTWindow.Blackman);
     }
 
-    private void GetSpectrumAudioSource()
+    private void MakeLeadFrequencyBands()
     {
-        audioSource.GetSpectrumData(samples, 0, FFTWindow.Blackman);
-        for (int i = 0; i < samples.Length; i++)
-        {
-            samples[i] *= sampleMultiplier;
-        }
-    }
-
-    private void BandBuffer()
-    {
-        for (int g = 0; g < 8; g++)
-        {
-            if (freqBands[g] > bandBuffer[g])
-            {
-                bandBuffer[g] = freqBands[g];
-
-                bufferDecrease[g] = .002f;
-            }
-            if (freqBands[g] < bandBuffer[g])
-            {
-                bandBuffer[g] -= bufferDecrease[g];
-                bufferDecrease[g] *= 1.2f;
-            }
-        }
-    }
-
-    private void MakeFrequencyBands()
-    {
-        /*
-         * 22050 / 512 = 43 hertz per sample
-         *
-         * 0-2 = 86 hertz
-         * 1-4 = 172 hertz 87-258
-         * 2-8 = 344 hertz 259-602
-         * 3-16 = 688 hertz 603-1290
-         * 4-32 = 1376 hertz 1291-2666
-         * 5-64 = 2572 hertz 2667-5418
-         * 6-128 = 5504 hertz 5419-10922
-         * 7-256 = 11008 hertz 10923-21930
-         */
-
         int count = 0;
-
         for (int i = 0; i < 8; i++)
         {
             float average = 0;
             int sampleCount = (int)Mathf.Pow(2, i) * 2;
-
-            if (i == 7)
-                sampleCount += 2;
+            if (i == 7) sampleCount += 2;
 
             for (int j = 0; j < sampleCount; j++)
             {
-                average += samples[count] * (count + 1);
+                average += leadSamples[count] * (count + 1);
                 count++;
             }
             average /= count;
-            freqBands[i] = average * 10;
+            leadFreqBands[i] = average * 10f;
         }
     }
+
+    private void CreateLeadAudioBands()
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            if (leadFreqBands[i] > leadFreqBandHighest[i])
+            {
+                leadFreqBandHighest[i] = leadFreqBands[i];
+            }
+            else
+            {
+                leadFreqBandHighest[i] = Mathf.Max(0.2f, leadFreqBandHighest[i] * 0.998f);
+            }
+
+            if (leadFreqBandHighest[i] > 0.0001f)
+            {
+                float band = leadFreqBands[i] / leadFreqBandHighest[i];
+                leadAudioBand[i] = float.IsNaN(band) ? 0f : Mathf.Clamp01(band);
+            }
+            else
+            {
+                leadAudioBand[i] = 0f;
+            }
+        }
+    }
+
+    private void CheckForLeadHighestBand()
+    {
+        highestBand = 0f;
+        highestBand2 = 0f;
+        for (int i = 0; i < 8; i++)
+        {
+            float band = leadAudioBand[i];
+            if (float.IsNaN(band)) band = 0f;
+
+            if (band > highestBand)
+            {
+                highestBand2 = highestBand;
+                highestBand = band;
+            }
+            else if (band < highestBand && band > highestBand2)
+            {
+                highestBand2 = band;
+            }
+        }
+    }
+
+    #endregion Lookahead Stream Processing
 }
