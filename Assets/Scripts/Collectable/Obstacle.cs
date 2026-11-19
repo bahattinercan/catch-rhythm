@@ -77,11 +77,13 @@ public class Obstacle : MonoBehaviour
                 }
                 GameManager.instance.AddScore(scoreToAdd, true, true);
                 CameraShake.Instance?.InduceStress(0.12f);
+                HapticFeedback.Instance?.TriggerLight();
                 GameManager.instance.UpdateScore();
                 gameObject.SetActive(false);
             }
             else
             {
+                HapticFeedback.Instance?.TriggerHeavy();
                 GameManager.instance.Fail();
                 gameObject.SetActive(false);
             }

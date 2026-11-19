@@ -28,9 +28,16 @@ public class SpawnerWithAudio : MonoBehaviour
         if (audioPeer.highestBand > .65f && audioPeer.highestBand2 > .45f && canSpawn)
         {
             canSpawn = false;
-            spawnedGO = Instantiate(obsPrefab, new Vector3(0, GameManager.instance.ObsSpawnY, playerPos.position.z + GameManager.instance.spawnDistance), Quaternion.identity);
-
-            spawnedGO.transform.SetParent(transform);
+            Vector3 spawnPosition = new Vector3(0, GameManager.instance.ObsSpawnY, playerPos.position.z + GameManager.instance.spawnDistance);
+            if (ObjectPooler.Instance != null)
+            {
+                spawnedGO = ObjectPooler.Instance.SpawnFromPool(obsPrefab, spawnPosition, Quaternion.identity, transform);
+            }
+            else
+            {
+                spawnedGO = Instantiate(obsPrefab, spawnPosition, Quaternion.identity);
+                spawnedGO.transform.SetParent(transform);
+            }
             int randomSayi = Random.Range(0, 100);
             if (randomSayi < 80)
             {

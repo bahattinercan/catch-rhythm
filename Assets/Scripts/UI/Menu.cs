@@ -96,6 +96,25 @@ public class Menu : MonoBehaviour, IDataPersistence
         iconGO.GetComponent<RectTransform>().anchorMax = Vector2.one;
     }
 
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (SettingsModalUI.Instance != null && SettingsModalUI.Instance.isActiveAndEnabled)
+            {
+                SettingsModalUI.Instance.Close();
+            }
+            else if (PurchaseConfirmationUI.Instance != null && PurchaseConfirmationUI.Instance.isActiveAndEnabled)
+            {
+                PurchaseConfirmationUI.Instance.Close();
+            }
+            else
+            {
+                Application.Quit();
+            }
+        }
+    }
+
     public void SetMusicPanel(MusicSO music, Transform musicPanel)
     {
         musicPanel.name = "musicPanel-" + music.id;

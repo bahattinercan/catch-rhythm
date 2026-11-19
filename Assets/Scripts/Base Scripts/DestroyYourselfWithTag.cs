@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class DestroyYourselfWithTag : MonoBehaviour
 {
@@ -6,7 +6,14 @@ public class DestroyYourselfWithTag : MonoBehaviour
     {
         if (other.CompareTag(Tags.destroyer))
         {
-            Destroy(gameObject);
+            if (ObjectPooler.Instance != null && ObjectPooler.Instance.IsPooled(gameObject))
+            {
+                ObjectPooler.Instance.ReturnToPool(gameObject);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }

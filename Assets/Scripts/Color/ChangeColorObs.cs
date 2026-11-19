@@ -13,6 +13,7 @@ public class ChangeColorObs : MonoBehaviour
             GameManager.instance.PlayCollectParticle();
             SoundFeedback.Instance?.PlayGatePass();
             CameraShake.Instance?.InduceStress(0.35f);
+            HapticFeedback.Instance?.TriggerMedium();
             Destroy(transform.parent.gameObject);
         }
     }

@@ -116,6 +116,18 @@ public class GameManager : MonoBehaviour, IDataPersistence
             soundFeedbackGO.AddComponent<SoundFeedback>();
         }
 
+        if (ObjectPooler.Instance == null)
+        {
+            GameObject poolerGO = new GameObject("ObjectPooler");
+            poolerGO.AddComponent<ObjectPooler>();
+        }
+
+        if (HapticFeedback.Instance == null)
+        {
+            GameObject hapticGO = new GameObject("HapticFeedback");
+            hapticGO.AddComponent<HapticFeedback>();
+        }
+
         Canvas canvas = FindObjectOfType<Canvas>();
         if (canvas != null)
         {
@@ -136,6 +148,25 @@ public class GameManager : MonoBehaviour, IDataPersistence
 
         InvokeRepeating("DecreaseTheSpawnDelay", changeSpawnDelayTime, changeSpawnDelayTime);
         InvokeRepeating("CheckAndSpawnChangeColor", 0, changeColorTime);
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (SettingsModalUI.Instance != null && SettingsModalUI.Instance.isActiveAndEnabled)
+            {
+                SettingsModalUI.Instance.Close();
+            }
+            else if (eGameState == EGameState.play)
+            {
+                PauseGame();
+            }
+            else if (eGameState == EGameState.pause)
+            {
+                ResumeGame();
+            }
+        }
     }
 
     private void AwakeGameplaySettingsSetup()
