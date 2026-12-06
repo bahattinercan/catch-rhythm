@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class PausePanel : MonoBehaviour
 {
@@ -17,7 +17,7 @@ public class PausePanel : MonoBehaviour
         pausePanel.SetActive(false);
         GameManager.instance.OnGameFinished += GameManager_OnGameFinished;
 
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindFirstObjectByType<Canvas>();
         if (canvas != null && canvas.GetComponentInChildren<SettingsModalUI>() == null)
         {
             canvas.gameObject.AddComponent<SettingsModalUI>();

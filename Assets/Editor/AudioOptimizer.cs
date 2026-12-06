@@ -32,9 +32,9 @@ public static class AudioOptimizer
                     settings.loadType = AudioClipLoadType.Streaming;
                     settings.compressionFormat = AudioCompressionFormat.Vorbis;
                     settings.quality = 0.70f;
+                    settings.preloadAudioData = false;
                     
                     importer.defaultSampleSettings = settings;
-                    importer.preloadAudioData = false;
                     importer.loadInBackground = true;
                     importer.forceToMono = false;
                     

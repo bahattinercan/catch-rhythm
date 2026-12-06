@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -51,7 +51,7 @@ public class Menu : MonoBehaviour, IDataPersistence
         starText = GameObject.Find("starHolder/text").GetComponent<TextMeshProUGUI>();
         GameObject.Find("randomMusicButton").GetComponent<Button>().onClick.AddListener(RandomPlayButton);
 
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindFirstObjectByType<Canvas>();
         if (canvas != null)
         {
             if (canvas.GetComponentInChildren<SettingsModalUI>() == null)

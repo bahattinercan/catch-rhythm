@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -128,7 +128,7 @@ public class GameManager : MonoBehaviour, IDataPersistence
             hapticGO.AddComponent<HapticFeedback>();
         }
 
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindFirstObjectByType<Canvas>();
         if (canvas != null)
         {
             if (canvas.GetComponentInChildren<DamageVignetteUI>() == null)

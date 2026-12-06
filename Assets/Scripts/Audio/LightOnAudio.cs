@@ -15,7 +15,7 @@ public class LightOnAudio : MonoBehaviour
         targetLight = GetComponent<Light>();
         if (audioPeer == null)
         {
-            audioPeer = FindObjectOfType<AudioPeer>();
+            audioPeer = FindFirstObjectByType<AudioPeer>();
         }
     }
 
