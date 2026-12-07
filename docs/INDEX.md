@@ -1,6 +1,6 @@
 # Catch Rhythm - Documentation Hub
 
-Welcome to the comprehensive documentation suite for **Catch Rhythm**, an audio-reactive 3D rhythm runner game built in Unity 2020.3.36f1 (C#).
+Welcome to the documentation suite for **Catch Rhythm**, an audio-reactive 3D rhythm runner game built in Unity 6000.3.28f1 (C#), migrated from 2020.3.36f1 in commit `eeeb38e`.
 
 ---
 
@@ -64,4 +64,4 @@ flowchart TD
 - **`docs/`**: All markdown documentation, engineering guides, and architectural diagrams.
 - **`Assets/Scripts/`**: All gameplay, audio, persistence, and UI source code written in C#.
 - **`Assets/Resources/` & `Assets/ScriptableObjects/Resources/`**: Runtime assets loaded dynamically via `Resources.Load<T>()`.
-- **`Assets/Musics/`**: Bundled 89 audio tracks used for procedural level generation.
+- **`Assets/Musics/`**: Bundled music assets used for procedural level generation (50 WAV and 40 MP3 files).

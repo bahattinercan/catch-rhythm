@@ -8,8 +8,8 @@ This document describes the software architecture, design patterns, lifecycle wo
 
 Catch Rhythm is built around five key structural design patterns:
 
-1. **Singleton Service Pattern**: Central managers (`GameManager`, `AudioPeer`, `SoundFeedback`, `ObjectPooler`, `DataPersistenceManager`) expose a statically accessible `instance` property for decoupled cross-system coordination.
-2. **Object Pooling Pattern**: High-frequency gameplay entities (obstacle rows, cubes) are pre-allocated and recycled via `ObjectPooler` rather than invoking Unity's expensive `Object.Instantiate()` and `Object.Destroy()`.
+1. **Singleton Service Pattern**: Central managers (`GameManager`, `AudioPeer`, `SoundFeedback`, `ObjectPooler`, `DataPersistenceManager`) expose static instance accessors for cross-system coordination.
+2. **Object Pooling Pattern**: Obstacle rows are recycled via `ObjectPooler`; prefabs are instantiated lazily on first use rather than pre-allocated at scene start.
 3. **Non-Invasive Runtime UI Injection**: UI enhancements (`DamageVignetteUI`, `ComboTextUI`, `SettingsModalUI`, `PurchaseConfirmationUI`, `SongSearchUI`) dynamically discover or create their canvas elements in memory. This eliminates modifications to binary Unity scene files (`Menu.unity`, `Gameplay.unity`), avoiding scene GUID corruption and merge conflicts.
 4. **Data-Driven Configuration (ScriptableObjects)**: Game balance, materials, mesh registries, and music metadata reside in ScriptableObjects under `Resources/`, allowing hot-swapping parameters without recompiling scripts.
 5. **Procedural Fallback Synthesis**: Audio feedback (`SoundFeedback`) dynamically synthesizes 16-bit uncompressed PCM `AudioClip` instances via procedural waveform algorithms, removing dependencies on external audio asset files.
@@ -31,7 +31,7 @@ stateDiagram-v2
     Playing --> Paused: Pause Button / Escape Key / App Unfocused
     Paused --> Playing: Resume Clicked (TimeScale = 1)
     Paused --> Menu: Exit to Menu Clicked (TimeScale = 1)
-    Playing --> GameOver: Health Depleted (HP <= 0)
+    Playing --> GameOver: Failure threshold reached (internal health < 0)
     Playing --> Win: Song Finished (Audio Finished)
     GameOver --> Menu: Save HighScore & Return
     Win --> Menu: Save Stars & HighScore & Convert Crystals
@@ -71,16 +71,16 @@ sequenceDiagram
         AC->>AC: Scale Geometry & Modulate Emission Color
     and Spawn Gameplay Beats
         AP->>SWA: highestBand2 Peak Detected
-        SWA->>OP: SpawnFromPool("ObstacleRow", pos, rot)
+        SWA->>OP: SpawnFromPool(prefab, pos, rot, parent)
         OP-->>SWA: Recycled Active Obstacle Line
     end
 ```
 
 ### 3.2 Object Pooling Architecture (`ObjectPooler.cs`)
 
-To eliminate garbage collection (GC) spikes on mobile devices, `ObjectPooler` maintains pre-instantiated queues of GameObject prefabs:
+`ObjectPooler` lazily creates and stores GameObject instances by prefab name:
 
-- **Pool Initialization**: In `Awake()`, `ObjectPooler` reads its `Pool` configuration list and populates a dictionary of queues (`Dictionary<string, Queue<GameObject>>`).
+- **Pool Initialization**: `Awake()` assigns the singleton. The first spawn for a prefab creates an instance; subsequent spawns reuse pooled instances.
 - **Spawning (`SpawnFromPool`)**:
   1. Dequeues an inactive GameObject.
   2. Sets position and rotation.
@@ -88,7 +88,7 @@ To eliminate garbage collection (GC) spikes on mobile devices, `ObjectPooler` ma
   4. Activates the GameObject (`SetActive(true)`).
   5. Enqueues the object back to the tail of the queue.
 - **Recycling (`ReturnToPool`)**:
-  - Attached to `DestroyYourselfWithTag.cs`. When an obstacle row passes behind the player camera ($Z < -15.0$), it invokes `ObjectPooler.instance.ReturnToPool(gameObject)` rather than `Destroy(gameObject)`.
+  - Attached to `DestroyYourselfWithTag.cs`. When an obstacle row passes behind the player camera, it invokes `ObjectPooler.Instance.ReturnToPool(gameObject)` rather than destroying pooled instances.
 
 ```
                     ┌───────────────────────────┐
@@ -130,13 +130,13 @@ Catch Rhythm serializes game progress via JSON into an encrypted local file (`da
 flowchart LR
     A[GameManager / Menu] -->|Populates| B[GameData Class]
     B -->|Serialized to JSON| C[JsonUtility.ToJson]
-    C -->|Byte-level XOR with Key 'C'| D[FileDataHandler]
+    C -->|Byte-level XOR with key word| D[FileDataHandler]
     D -->|Writes File| E[Application.persistentDataPath / data.game]
 ```
 
 ### 4.2 Security & Backwards Compatibility
 - **XOR Encryption**: Prevents casual hex-editor tampering with crystal balances and high scores.
-- **Schema Safety**: If `data.game` is missing or corrupted, `DataPersistenceManager` automatically constructs a fresh `GameData` instance with default values (0 crystals, empty unlock list).
+- **Schema Safety**: `GameData` initializes its crystal balance to 250; missing/corrupted save recovery is not asserted here.
 - **Scene Transition Handoff**: `PlayerPrefs.SetInt("selectedMusicIndex", index)` is used to communicate the chosen track index between `Menu.unity` and `Gameplay.unity`.
 
 ---
@@ -147,9 +147,9 @@ The game supports cross-platform input handled inside `PlayerMovement.cs`:
 
 - **Touch Dragging (Mobile)**:
   - Reads `Input.GetTouch(0).deltaPosition.x`.
-  - Normalized against device DPI (`Screen.dpi / 160f`) to ensure identical physical finger travel translates to the exact same movement across low-density and high-density screens.
+  - Scales touch delta by `1080f / Mathf.Max(1f, Screen.width)` and the `TouchSensitivity` preference.
 - **Keyboard (PC / Editor)**:
-  - Reads `Input.GetAxisRaw("Horizontal")` (`LeftArrow` / `RightArrow` or `A` / `D`).
+  - Reads `KeyCode.LeftArrow` and `KeyCode.RightArrow`.
 - **Boundary Clamping**:
   - The player's X position is strictly clamped to `[-2.99f, +2.99f]` to prevent clipping through visual border barriers.
 - **Escape / Back Navigation**:

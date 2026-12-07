@@ -1,15 +1,17 @@
 # Catch Rhythm - Testing & QA Manual
 
-This document provides quality assurance (QA) test matrices, edge case test suites, aspect ratio verification procedures, and automated integrity validation scripts for **Catch Rhythm**.
+This document lists manual QA scenarios and the repository verification gates for **Catch Rhythm**. The scenario tables are checklists, not evidence of executed or automated coverage.
 
 ---
 
-## 1. Automated Verification Gates
+## 1. Verification Gates
 
-Before submitting any code changes or producing release builds, execute the following PowerShell validation checks:
+Static checks run in CI through `scripts/static-checks.sh`. Run the Unity EditMode suite locally with `powershell -ExecutionPolicy Bypass -File .\unity-tests.ps1` when the Unity 6000.3.28f1 editor and test setup are available. The Test Framework 1.6.0 EditMode setup is being introduced; this document does not claim test cases or coverage before they exist and run.
 
-### 1.1 Meta File Parity Check
-Verifies that every asset in `Assets/` possesses a corresponding `.meta` file and flags any orphaned `.meta` files:
+The Android release profile is decided as min API 25, target API 34, IL2CPP, ARM64 only. It remains unverified: the Android module is not installed and no Android build has been produced.
+
+### 1.1 Meta File Parity Check (manual)
+This read-only PowerShell check identifies missing and orphaned `.meta` files:
 
 ```powershell
 # 1. Check for assets missing .meta files
@@ -22,11 +24,11 @@ Get-ChildItem -Path Assets -Recurse -Filter "*.meta" | Where-Object {
     -not (Test-Path ($_.FullName -replace '\.meta$','')) 
 }
 ```
-**Gate Requirement**: Both commands must output 0 results.
+The baseline audit found 10 orphaned `.meta` files. Missing/orphaned results must be reported rather than represented as a clean gate.
 
 ---
 
-## 2. Aspect Ratio & Resolution Compatibility Matrix
+## 2. Manual Aspect Ratio & Resolution Checklist (not yet executed)
 
 The game UI and 5-lane runner track must be tested across diverse aspect ratios:
 
@@ -48,11 +50,11 @@ The game UI and 5-lane runner track must be tested across diverse aspect ratios:
 | **TC-02** | Color Matching | Steer into cube matching player's current color. | Adds score ($\times \text{multiplier}$), increments combo streak, triggers collection particle, plays sound. | [ ] |
 | **TC-03** | Mismatch Hazard | Steer into cube with opposing anti-color. | Player loses $1\text{ HP}$, camera shakes, screen flashes red vignette, combo streak resets to 0. | [ ] |
 | **TC-04** | Gate Morphing | Collide with `ChangeColorObs` gate. | Player shape morphs into new mesh, colors update, trail particles re-tint, sci-fi warp SFX plays. | [ ] |
-| **TC-05** | Obstacle Multiplier | Collect an `EObstacle.multiplier` item. | Current score is doubled or tripled; floating multiplier indicator triggers. | [ ] |
-| **TC-06** | Obstacle Chance | Collect an `EObstacle.chance` item. | Has $50\%$ chance of granting $+50\text{ pts}$ and $50\%$ chance of inflicting $1\text{ HP}$ damage. | [ ] |
-| **TC-07** | Obstacle Divide | Collect an `EObstacle.divide` item. | Score is halved cleanly ($\lfloor \text{Score}/2 \rfloor$). Score never drops below 0. | [ ] |
+| **TC-05** | Obstacle Multiplier | Collect an `EObstacle.multiplier` item. | Adds `max(2, value * 2)` via the score path; does not multiply accumulated score. | [ ] |
+| **TC-06** | Obstacle Chance | Collect an `EObstacle.chance` item. | Randomly adds `value * 3` or `value`; this variant does not cause chance-based damage. | [ ] |
+| **TC-07** | Obstacle Divide | Collect an `EObstacle.divide` item. | Adds `max(1, value / 2)`; accumulated score is not divided. | [ ] |
 | **TC-08** | Combo Milestones | Reach streaks of 10, 25, and 50. | UI transitions between Neon Cyan (2x), Electric Magenta (3x), Radiant Gold (4x); chime SFX plays. | [ ] |
-| **TC-09** | Health Depletion | Take damage at $1\text{ HP}$ ($HP \le 0$). | Triggers Game Over sequence, presents `ScorePanel`, sets `Time.timeScale = 0`. | [ ] |
+| **TC-09** | Failure Threshold | Take three mismatched hits from initial internal health 2. | Reaches `GameOver()` when the internal health value drops below zero. | [ ] |
 | **TC-10** | Track Completion | Survive until track audio ends. | Triggers Win sequence, shows final stars and crystals, sets `Time.timeScale = 0`. | [ ] |
 | **TC-11** | Song Search | Type search query in `SongSearchUI` in Menu. | Track list dynamically filters in real time matching either title or artist name. | [ ] |
 | **TC-12** | Song Purchase | Attempt to purchase locked song with sufficient/insufficient crystals. | Shows confirmation modal; updates crystal balance and permanently persists unlocked state on confirmation. | [ ] |

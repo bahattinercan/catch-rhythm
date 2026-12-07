@@ -11,28 +11,18 @@ This document provides a comprehensive technical reference for all major classes
 - **Inheritance**: `MonoBehaviour`
 - **Pattern**: Singleton (`GameManager.instance`)
 
-#### Key Fields & Properties:
+#### Selected Public Fields & Properties:
 | Field | Type | Description |
 |---|---|---|
-| `score` | `int` | Current run score accumulated by player. |
-| `health` | `int` | Player hit points (starts at 2 HP). |
-| `comboStreak` | `int` | Consecutive matching collections without damage. |
-| `maxCombo` | `int` | Highest streak reached in the current session. |
-| `scoreMultiplier` | `int` | Current multiplier applied to score additions ($1\text{x} - 4\text{x}$). |
-| `gameState` | `EGameState` | Active state (`Playing`, `GameOver`, `Win`, `Paused`). |
-| `gameplaySettings` | `GameplaySettingsSO` | Loaded dynamically via `Resources.Load("Normal_GameplaySettingsSO")`. |
+| `eGameState` | `EGameState` | State field (`play`, `pause`, `gameover`, `win`). |
+| `musicSO` | `MusicSO` | Selected music data. |
+| `spawnDistance` | `float` | Obstacle spawn distance. |
+| `obsValue` / `cristalValue` | `int` | Obstacle score input and crystal score value. |
 
 #### Public Methods:
-- `void AddScore(int value, bool triggerFx = true, bool playSound = true)`:
-  Applies `scoreMultiplier`, increments `comboStreak`, evaluates streak tiers (10, 25, 50), updates UI, and triggers punch scale animations.
-- `void TakeDamage(int damage = 1)`:
-  Decrements health, resets combo streak and multiplier, invokes `CameraShake.Trauma += 0.5f`, flashes `DamageVignetteUI`, and triggers procedural damage audio.
-- `void Win()`:
-  Triggers victory sequence, tallies final score, updates stars and persistent crystals, sets `Time.timeScale = 0`.
-- `void GameOver()`:
-  Triggers defeat screen, presents `ScorePanel`, sets `Time.timeScale = 0`.
-- `void PauseGame()` / `void ResumeGame()`:
-  Manages pause panel visibility and clean `Time.timeScale` state transitions.
+- `void AddScore(int value, bool playParticle = true, bool playSound = false)`: Applies the active combo multiplier and optionally triggers particle and sound effects.
+- `void Fail()`: Applies the game's damage/failure path. `GameOver()` is triggered when the private `heath` field drops below zero (initial value 2).
+- `void Win()`, `void GameOver()`, `void PauseGame()`, `void ResumeGame()`: Handle the named game states and transitions.
 
 ---
 
@@ -41,56 +31,47 @@ This document provides a comprehensive technical reference for all major classes
 - **Inheritance**: `MonoBehaviour`
 - **Pattern**: Singleton (`AudioPeer.instance`)
 
-#### Key Static Fields:
+#### Selected Public Instance Fields:
 | Field | Type | Description |
 |---|---|---|
-| `samples` | `float[512]` | Raw FFT output array. |
-| `freqBand` | `float[8]` | Instantaneous decomposed energy across 8 frequency bands. |
-| `bandBuffer` | `float[8]` | Smoothed band values incorporating decay physics. |
-| `audioBand` | `float[8]` | Normalized instantaneous band values ($0.0 - 1.0$). |
-| `audioBandBuffer` | `float[8]` | Normalized smoothed band values ($0.0 - 1.0$) used by visualizers. |
-| `highestBand` | `int` | Current dominant frequency band index ($0 - 7$). |
-| `highestBand2` | `int` | Peak frequency trigger evaluated by `SpawnerWithAudio`. |
+| `freqBandHighest` | `float[8]` | Public peak values for the eight frequency bands. |
+| `audioBand` | `float[8]` | Public audio band values. |
+| `audioBandBuffer` | `float[8]` | Public buffered audio band values used by visualizers. |
+| `highestBand` / `highestBand2` | `float` | Public spawner peak values. |
+| `leadFreqBandHighest` / `leadAudioBand` | `float[8]` | Public values for the lookahead analysis stream. |
 
 #### Public Methods:
-- `void SetAudioClip(AudioClip clip)`: Assigns and begins playback of target track on `AudioSource`.
-- `void MakeFrequencyBands()`: Groups 512 FFT samples into 8 logarithmic bands with pre-emphasis.
-- `void BandBuffer()`: Applies asymmetric decay physics to smoothed buffers.
-- `void CreateAudioBands()`: Normalizes buffers with continuous peak decay.
+- `void GameResumed(object sender, EventArgs e)`: Resumes the audio peer's pause handling. FFT arrays and processing helpers are private; there is no public `SetAudioClip` method.
 
 ---
 
 ### 1.3 `ObjectPooler`
 - **Namespace**: Global (`Assets/Scripts/Base Scripts/ObjectPooler.cs`)
 - **Inheritance**: `MonoBehaviour`
-- **Pattern**: Singleton (`ObjectPooler.instance`)
+- **Pattern**: Singleton (`ObjectPooler.Instance`)
 
 #### Key Fields:
 | Field | Type | Description |
 |---|---|---|
-| `pools` | `List<Pool>` | Inspector list defining pool tag, prefab, and pre-allocation count. |
-| `poolDictionary`| `Dictionary<string, Queue<GameObject>>` | Active runtime storage queues. |
+| `poolDictionary`| `Dictionary<string, Queue<GameObject>>` | Private runtime storage queues. |
 
 #### Public Methods:
-- `GameObject SpawnFromPool(string tag, Vector3 position, Quaternion rotation)`:
-  Retrieves an inactive object, sets transform, re-activates child items, calls `SetActive(true)`, and rotates to tail.
+- `GameObject SpawnFromPool(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent = null)`: Creates or reuses an instance keyed by `prefab.name`.
+- `bool IsPooled(GameObject obj)`: Reports whether the object was created by this pooler.
 - `void ReturnToPool(GameObject obj)`:
-  Sets `SetActive(false)` and returns object to its respective tag queue.
+  Sets `SetActive(false)` and returns object to its prefab-name queue.
 
 ---
 
 ### 1.4 `SoundFeedback`
 - **Namespace**: Global (`Assets/Scripts/Audio/SoundFeedback.cs`)
 - **Inheritance**: `MonoBehaviour`
-- **Pattern**: Singleton (`SoundFeedback.instance`)
+- **Pattern**: Singleton (`SoundFeedback.Instance`)
 
-#### Public Synthesis Methods:
-- `void PlayDamageSound()`: Synthesizes and plays a 180 Hz to 45 Hz exponential down-chirp.
-- `void PlayGateSound()`: Synthesizes a 300 Hz to 880 Hz rising sci-fi frequency warp.
-- `void PlayWinSound()`: Synthesizes a 4-note ascending major arpeggio ($C_5 \to E_5 \to G_5 \to C_6$).
-- `void PlayGameOverSound()`: Synthesizes a descending minor dissonance.
-- `void PlayComboMilestoneSound()`: Synthesizes a dual-harmonic crystalline bell chime.
-- `void PlayClickSound()`: Synthesizes a 15ms transient UI tick.
+#### Public Methods:
+- `void SetVolume(float vol)`
+- `void PlayCollect(AudioClip clip)`
+- `void PlayDamage()`, `void PlayGatePass()`, `void PlayUIClick()`, `void PlayGameOver()`, `void PlayVictory()`
 
 ---
 
@@ -112,7 +93,7 @@ This document provides a comprehensive technical reference for all major classes
 - **Path**: `Assets/Scripts/Player/PlayerMovement.cs`
 - **Description**: Handles cross-platform horizontal track navigation.
 - **Key Logic**:
-  - Updates in `Update()` with `Screen.dpi` normalization for touch inputs.
+  - Updates in `Update()` with screen-width scaling and the `TouchSensitivity` preference for touch input.
   - Clamps player transform X position strictly within `[-2.99f, +2.99f]`.
 
 ### 2.2 `PlayerColor`
@@ -164,4 +145,4 @@ This document provides a comprehensive technical reference for all major classes
 - **`EColor`**: `blue = 0`, `purple = 1`, `red = 2`, `yellow = 3`.
 - **`EShape`**: `cube = 0`, `triangle = 1`, `hexagon = 2`, `pentagon = 3`.
 - **`EObstacle`**: `normal`, `multiplier`, `chance`, `plus`, `minus`, `divide`.
-- **`EGameState`**: `Playing`, `GameOver`, `Win`, `Paused`.
+- **`EGameState`**: `play`, `pause`, `gameover`, `win`.

@@ -1,17 +1,18 @@
 # AGENTS.md - Catch Rhythm Developer & Agent Guidelines
 
 ## 1. Project Summary
-Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity 2020.3.36f1 (C#). The player steers a stationary runner horizontally across 5 lanes (-3 to +3) to collect rhythmic obstacles dynamically spawned by a real-time Fast Fourier Transform (FFT) audio spectrum analyzer, while dodging opposing anti-color obstacles, navigating color-shifting gates, and unlocking songs with collected crystals.
+Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity 6000.3.28f1 (C#), migrated from 2020.3.36f1 in commit eeeb38e. The player steers a stationary runner horizontally across 5 lanes (-3 to +3) to collect rhythmic obstacles dynamically spawned by a real-time Fast Fourier Transform (FFT) audio spectrum analyzer, while dodging opposing anti-color obstacles, navigating color-shifting gates, and unlocking songs with collected crystals.
 
 ## 2. Technology Matrix
 | Component | Technology / Version | Description |
 |---|---|---|
-| **Engine** | Unity `2020.3.36f1` | Primary game engine and build pipeline |
-| **Language & Runtime** | C# (.NET Standard 2.0 / Mono) | Core game logic, state machine, procedural generation |
-| **UI Framework** | TextMeshPro `3.0.6` & Unity UI `1.0.0` | In-game HUD, menu scroll views, button templates |
+| **Engine** | Unity `6000.3.28f1` | Primary game engine and build pipeline |
+| **Language & Runtime** | C# | Runtime and API compatibility profile pending verification |
+| **UI Framework** | `com.unity.ugui` `2.0.0` | Supplies UGUI and TextMeshPro in Unity 6; TMP is not a separate manifest pin |
 | **Audio Pipeline** | Unity AudioSource + FFT (`Blackman`, 512 samples) | 8-band frequency decomposition with buffer decay |
 | **Persistence** | JSON (`JsonUtility`) + XOR Cipher | File-based local save (`data.game`) |
-| **Testing** | Unity Test Framework `1.1.31` | Registered in package manifest |
+| **Testing** | Unity Test Framework `1.6.0` | Declared in the manifest; EditMode test setup is being introduced |
+| **Android Release Profile** | Min API 25, target API 34, IL2CPP, ARM64 only | Decided but unverified; no Android build has been produced |
 
 ## 3. Non-Negotiable Rules
 
@@ -32,11 +33,12 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity
 ## 4. Commands & Workflow
 
 ### Unity Editor & Compilation
+- `Packages/manifest.json` has no explicit `com.unity.modules.*` entries. IDE packages are resolved by the editor; `Packages/packages-lock.json` is editor-generated.
 - **Primary Scene Entry**: `Assets/Scenes/Menu.unity` (Build Index 0). Always start playmode from Menu to initialize player data and song registry properly.
 - **Gameplay Scene**: `Assets/Scenes/Gameplay.unity` (Build Index 1). Requires `PlayerPrefs.GetInt("selectedMusicIndex")` to load a valid audio clip.
 - **Unity Editor Batchmode Execution** (if Unity is installed locally):
   ```powershell
-  & "C:\Program Files\Unity\Hub\Editor\2020.3.36f1\Editor\Unity.exe" -batchmode -quit -projectPath "C:\Orca\catch-rhythm" -executeMethod UnityEditor.EditorApplication.Exit
+  & "C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe" -batchmode -quit -projectPath (Get-Location).Path -executeMethod UnityEditor.EditorApplication.Exit
   ```
 
 ### Meta File Integrity Verification
@@ -51,17 +53,12 @@ Get-ChildItem -Path Assets -Recurse -Filter "*.meta" | Where-Object { -not (Test
 
 ## 5. Verification Gate (Definition of Done)
 
-Before marking any agent task complete, verify:
-- [ ] **No Missing Meta Files**: The meta integrity check command returns 0 missing or orphaned `.meta` files.
-- [ ] **C# Syntax & Clean Compilation**: Modified C# files compile without syntax errors or broken references.
-- [ ] **Resource Paths**: Any newly referenced assets in `Resources.Load` exist under an active `Resources/` directory matching the exact naming pattern.
-- [ ] **TimeScale Reset**: All exit/restart code paths reset `Time.timeScale = 1`.
-- [ ] **Save Data Integrity**: Any changes to `GameData.cs` preserve backwards compatibility or provide default initializers in its constructor.
+Before marking any agent task complete, run `bash scripts/static-checks.sh` and `powershell -ExecutionPolicy Bypass -File .\unity-tests.ps1` when available for the task. Static checks are the CI gate; the EditMode suite is run locally through `unity-tests.ps1`. The EditMode setup is being introduced, so report absent or unrun coverage accurately. For asset changes, also inspect `.meta` parity; the baseline has known orphaned meta files, so do not require a clean parity result without resolving that separate issue. Preserve resource paths, TimeScale resets, and `GameData` defaults when touching those systems.
 
 ## 6. Pitfalls & Known Traps
 
-- **Massive WAV Library (~1.4 GB)**: `Assets/Musics/` contains 89 uncompressed `.wav` files. Do NOT touch or re-import this directory unless strictly necessary; modifying these assets causes lengthy re-import cycles in Unity.
-- **Object Pooling Absence**: `SpawnerWithAudio.cs` uses `Instantiate` and `Destroy` on every obstacle row. When adding visual effects or new obstacles, avoid adding heavy initialization logic to `Awake`/`Start` of obstacle prefabs to prevent frame drops on mobile.
+- **Music Assets**: `Assets/Musics/` contains 50 `.wav` files and 40 `.mp3` files. Do NOT touch or re-import this directory unless strictly necessary; modifying these assets causes lengthy re-import cycles.
+- **Object Pooling**: `SpawnerWithAudio.cs` uses `ObjectPooler` for obstacle rows and falls back to `Instantiate`/`Destroy` when the pool is unavailable. Avoid heavy initialization logic in obstacle prefab `Awake`/`Start` methods.
 - **Case Sensitivity on Device Builds**: Resource asset paths (e.g., `"Player_" + typeof(MeshListSO).Name`) are case-sensitive on Android and iOS runtimes even if Windows ignores case.
 - **Touch Input Delta**: Mobile touch drag delta (`theTouch.deltaPosition.x`) varies significantly with device DPI and frame rate; ensure changes test both keyboard arrows and touch inputs.
 
@@ -69,5 +66,5 @@ Before marking any agent task complete, verify:
 
 | Topic | Document Path | When to Read |
 |---|---|---|
-| **Full Technical & Game Design Specification** | [docs/DOCUMENTATION.md](file:///C:/Orca/catch-rhythm/docs/DOCUMENTATION.md) | Read before modifying core game loops, procedural audio spawner, scoring formulas, or persistence models. |
-| **High-Level Overview & Prerequisites** | [README.md](file:///C:/Orca/catch-rhythm/README.md) | Read for setup, package dependencies, and third-party license information. |
+| **Full Technical & Game Design Specification** | [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) | Read before modifying core game loops, procedural audio spawner, scoring formulas, or persistence models. |
+| **High-Level Overview & Prerequisites** | [README.md](README.md) | Read for setup, package dependencies, and third-party license information. |

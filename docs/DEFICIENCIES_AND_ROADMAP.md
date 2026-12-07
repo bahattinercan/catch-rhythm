@@ -1,6 +1,6 @@
 # Catch Rhythm - Deficiencies, Gap Analysis & Completed Roadmap
 
-This document details the original deficiency audit of Catch Rhythm, tracks the completion status of Phases 1 through 5, and documents the remaining backlog for future production iterations.
+This document details the original deficiency audit of Catch Rhythm, tracks completed implementation phases through the Unity 6 migration, and documents the remaining backlog.
 
 ---
 
@@ -12,7 +12,8 @@ flowchart TD
     P2 --> P3["Phase 3: Combo Streak & Multipliers (COMPLETED - Commit 398ea32)"]
     P3 --> P4["Phase 4: Settings, Search & Modals (COMPLETED - Commit db45cef)"]
     P4 --> P5["Phase 5: Object Pooling & Mobile Polish (COMPLETED - Commit b81b744)"]
-    P5 --> P6["Phase 6: Audio Compression & Lookahead Pre-baker (Backlog)"]
+    P5 --> P6["Phase 6: Audio Compression & Lookahead Pre-baker (COMPLETED)"]
+    P6 --> P7["Phase 7: Unity 6 Engine Migration (COMPLETED - Commit eeeb38e)"]
 ```
 
 ---
@@ -31,7 +32,7 @@ flowchart TD
 ### Phase 2: Bug Fixes & Code Completion - `COMPLETED`
 - **Commit**: `1b1293d`
 - **Accomplishments**:
-  - Implemented all `EObstacle` enum variants in [`Obstacle.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Collectable/Obstacle.cs): `multiplier` (x2/x3), `chance` (50/50 bonus or damage), `plus` (+10/+20), `minus` (-10/-20), `divide` (/2).
+  - Implemented additive score deltas for `EObstacle` variants in [`Obstacle.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Collectable/Obstacle.cs); see the current behavior table in `docs/GAME_DESIGN.md`.
   - Reactivated empty space generation and eliminated string comparisons in [`SpawnerWithAudio.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/SpawnerWithAudio.cs).
   - Added continuous peak decay to `freqBandHighest[i]` and initialized `highestBand2` in [`AudioPeer.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/AudioPeer.cs).
   - Added safe string splitting for song titles and crystal ad fallback in [`Menu.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/Menu.cs).
@@ -42,7 +43,7 @@ flowchart TD
 - **Commit**: `398ea32`
 - **Accomplishments**:
   - Added combo streak and multiplier logic ($1\text{x}$ to $4\text{x}$) to [`GameManager.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/GameManager.cs).
-  - Created [`ComboTextUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ComboTextUI.cs): Neon dynamic tier styling (White 1x, Cyan 2x, Magenta 3x, Gold 4x), milestone chimes, and combo break alerts.
+  - Created [`ComboTextUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ComboTextUI.cs): Dynamic tier styling, milestone feedback, and combo loss messaging.
   - Integrated `MAX COMBO` tally display into [`ScorePanel.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/ScorePanel.cs).
 
 ### Phase 4: UI/UX, Settings Modal & Song Search - `COMPLETED`
@@ -50,24 +51,36 @@ flowchart TD
 - **Accomplishments**:
   - Created [`SettingsModalUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/SettingsModalUI.cs): Real-time interactive sliders for Music Volume, SFX Volume, and Touch Sensitivity.
   - Created [`PurchaseConfirmationUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/PurchaseConfirmationUI.cs): Modal confirmation dialog preventing accidental crystal expenditure on songs.
-  - Created [`SongSearchUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/SongSearchUI.cs): Live substring search filtering across 89 tracks by title and artist.
+  - Created [`SongSearchUI.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/SongSearchUI.cs): Live substring search filtering the registered music list by title and artist.
   - Added Settings trigger buttons to [`Menu.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/Menu.cs) and [`PausePanel.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/UI/PausePanel.cs).
 
 ### Phase 5: Performance & Mobile Optimization - `COMPLETED`
 - **Commit**: `b81b744`
 - **Accomplishments**:
-  - Created [`ObjectPooler.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/ObjectPooler.cs): Zero-allocation obstacle row pooling.
+  - Created [`ObjectPooler.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/ObjectPooler.cs): Lazy obstacle row creation and reuse after recycling.
   - Recycled obstacle rows via [`DestroyYourselfWithTag.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/DestroyYourselfWithTag.cs) instead of calling `Destroy()`.
   - Created [`HapticFeedback.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/HapticFeedback.cs): Multi-tier mobile vibration response.
   - Implemented Escape / Android Back key navigation across menu modals and gameplay pause states.
 
 ### Phase 6: Audio Compression & Dual-Stream Lookahead Synchronization - `COMPLETED`
 - **Accomplishments**:
-  - Batch-configured all 50 music `.wav.meta` files in `Assets/Musics/` to **Vorbis** ($70\%$ quality, **Streaming** load type, 2D stereo, load in background), reducing project runtime RAM footprint and potential build size by $\approx 85-90\%$.
+  - Configured all 50 music `.wav.meta` files in `Assets/Musics/` to **Vorbis** (70% quality, **Streaming** load type, 2D stereo, load in background). Runtime RAM and build-size impact has not been benchmarked here.
   - Created [`AudioOptimizer.cs`](file:///C:/Orca/catch-rhythm/Assets/Editor/AudioOptimizer.cs) editor tool for one-click re-importing.
-  - Implemented Dual-Stream Audio Lookahead in [`AudioPeer.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/AudioPeer.cs): Inaudible lead audio stream at $t = 0$ analyzes music $3.095\text{ seconds}$ in advance, feeding `SpawnerWithAudio`, while [`MusicController.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/MusicController.cs) starts audible playback at $t = 3.095\text{s}$, producing $100\%$ millisecond-precise beat-to-collision synchronization.
+  - Implemented dual-stream audio lookahead in [`AudioPeer.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Audio/AudioPeer.cs): a lead stream feeds `SpawnerWithAudio` ahead of the audible stream, which is delayed through `MusicController`. Runtime beat alignment has not been measured here.
 
 ---
+
+### Phase 7: Unity 6 Engine Migration - `COMPLETED`
+- **Commit**: `eeeb38e`
+- **Accomplishments**:
+  - Migrated the editor version from Unity `2020.3.36f1` to `6000.3.28f1` and reset the package manifest for the migrated editor.
+  - Replaced five obsolete object-finder calls and updated the `AudioImporterSampleSettings.preloadAudioData` API usage.
+  - Reserialized project settings and importer metadata. Migration verification recorded 0 compile errors and 0 shader errors.
+  - Preserved GUID parity: 556 matched, 0 added, 0 removed, and 0 changed GUIDs.
+- **Remaining verification**:
+  - Install Android Build Support and validate the decided release profile: min API 25, target API 34, IL2CPP, ARM64 only. No Android build has been produced.
+  - Validate the release profile in an Android build and on a device.
+  - Complete CI verification for the migrated editor and introduced EditMode test setup.
 
 ## 3. Remaining Production Polish (Post-Release)
 

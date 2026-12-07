@@ -34,10 +34,8 @@ To prevent clipping through track side rails, player X translation is clamped st
 $$X_{\text{clamped}} = \text{Clamp}(X_{\text{current}}, -2.99f, +2.99f)$$
 
 ### 2.3 Input Schemes
-- **Touch Input (Mobile)**:
-  $$X_{\text{new}} = X_{\text{current}} + \left(\Delta x_{\text{touch}} \times \text{touchSpeed} \times \frac{\text{Screen.dpi}}{160} \times \Delta t\right)$$
-- **Keyboard Input (PC / Editor)**:
-  $$X_{\text{new}} = X_{\text{current}} + \left(\text{Input.GetAxisRaw("Horizontal")} \times \text{keyboardSpeed} \times \Delta t\right)$$
+- **Touch Input (Mobile)**: Uses `Input.GetTouch(0).deltaPosition.x`, screen-width scaling `1080f / Mathf.Max(1f, Screen.width)`, the `TouchSensitivity` preference, and `touchSpeed`.
+- **Keyboard Input (PC / Editor)**: Uses `KeyCode.LeftArrow` and `KeyCode.RightArrow`, scaled by `keyboardSpeed` and `Time.deltaTime`.
   *(Default `keyboardSpeed = 10.0f units/sec`)*
 
 ---
@@ -73,7 +71,7 @@ $$\text{AntiColor} \in \{c \in \text{EColor} \mid c \neq \text{CurrentPlayerColo
 ### 3.3 Color Gates (`ChangeColorObs`)
 - **Interval**: Spawns automatically every $15.0\text{ seconds}$ along the track.
 - **Visual & Audio Feedback**:
-  - Triggers procedural sci-fi frequency warp SFX (`SoundFeedback.PlayGateSound()`).
+  - Triggers gate-pass audio (`SoundFeedback.PlayGatePass()`).
   - Swaps player mesh asset via `Player_MeshListSO`.
   - Re-tints trail particle emitter (`backParticle`) and pickup explosion particles (`collectParticle`).
   - Updates background emissive visualizer cubes to harmonize with the new palette.
@@ -86,13 +84,13 @@ Every obstacle row spans across the 5 lanes. Rows are instantiated with procedur
 
 | Obstacle Type | Enum Value | Visual Cue | Collision Effect (Match Color) | Collision Effect (Mismatched Color) |
 |---|---|---|---|---|
-| **Standard Cube** | `normal` | Solid colored cube | Adds base score ($\times \text{multiplier}$), extends combo | $-1\text{ HP}$, screen shake, resets combo |
-| **Score Multiplier** | `multiplier` | Pulsing 2x/3x icon | Instantly grants $\text{Score} \times 2$ or $\text{Score} \times 3$ | $-1\text{ HP}$, resets combo |
-| **Chance Roulette** | `chance` | Glowing question mark | $50\%$ chance: $+50\text{ bonus points}$<br>$50\%$ chance: $-1\text{ HP}$ damage | $-1\text{ HP}$, resets combo |
-| **Score Plus** | `plus` | Floating $+$ glyph | Grants $+10$ or $+20$ flat bonus points | $-1\text{ HP}$, resets combo |
-| **Score Minus** | `minus` | Floating $-$ glyph | Deducts $-10$ or $-20$ points (clamped to 0) | $-1\text{ HP}$, resets combo |
-| **Score Divide** | `divide` | Floating $\div$ glyph | Halves current score ($\lfloor \text{Score} / 2 \rfloor$) | $-1\text{ HP}$, resets combo |
-| **Crystals** | `Cristal` | Rotating purple gem | $+2\text{ Score}$, $+1\text{ Crystal currency}$ | None (crystal pickups cannot damage player) |
+| **Standard Cube** | `normal` | Solid colored cube | Adds `max(1, value)` through the combo score path | Calls the failure path |
+| **Score Multiplier** | `multiplier` | Obstacle variant | Adds `max(2, value * 2)`; it does not multiply accumulated score | Calls the failure path |
+| **Chance Roulette** | `chance` | Obstacle variant | Randomly adds `value * 3` or `value`; it does not deal chance-based damage | Calls the failure path |
+| **Score Plus** | `plus` | Obstacle variant | Adds `max(5, value + 15)` | Calls the failure path |
+| **Score Minus** | `minus` | Obstacle variant | Adds `-abs(value)`; total score is not clamped at zero | Calls the failure path |
+| **Score Divide** | `divide` | Obstacle variant | Adds `max(1, value / 2)`; it does not halve accumulated score | Calls the failure path |
+| **Crystals** | `Cristal` | Pickup | Adds `cristalValue` to score through the combo score path | No mismatch damage path |
 
 ---
 
@@ -103,9 +101,9 @@ Consecutive collections without taking damage escalate player score rewards thro
 ```mermaid
 stateDiagram-v2
     [*] --> Tier1: Streak 0 - 9 (1x Base Multiplier)
-    Tier1 --> Tier2: Streak Reach 10 (2x Neon Cyan)
-    Tier2 --> Tier3: Streak Reach 25 (3x Neon Purple)
-    Tier3 --> Tier4: Streak Reach 50 (4x Neon Gold)
+    Tier1 --> Tier2: Streak Reach 10 (2x Gold)
+    Tier2 --> Tier3: Streak Reach 25 (3x Orange)
+    Tier3 --> Tier4: Streak Reach 50 (4x Neon Purple)
     
     Tier1 --> Tier1: Hit Opposing Color (Reset to 0)
     Tier2 --> Tier1: Hit Opposing Color (Reset to 0)
@@ -117,17 +115,17 @@ stateDiagram-v2
 
 | Tier | Streak Required | Multiplier | Banner Text Color | Visual & Haptic Response |
 |---|---|---|---|---|
-| **Tier 1** | $0 - 9$ hits | **1x** | `#FFFFFF` (Clean White) | Standard score popup |
-| **Tier 2** | $10 - 24$ hits | **2x** | `#00E5FF` (Neon Cyan) | Milestone chime, light haptic pulse |
-| **Tier 3** | $25 - 49$ hits | **3x** | `#D500F9` (Electric Magenta) | Milestone chime, medium haptic pulse |
-| **Tier 4** | $50+$ hits | **4x** | `#FFD700` (Radiant Gold) | Milestone chime, heavy haptic pulse, golden glow |
+| **Tier 1** | $0 - 9$ hits | **1x** | Cyan | Standard score popup |
+| **Tier 2** | $10 - 24$ hits | **2x** | Gold | Victory sound at milestones |
+| **Tier 3** | $25 - 49$ hits | **3x** | Orange | Victory sound at milestones |
+| **Tier 4** | $50+$ hits | **4x** | Neon Purple | Victory sound at milestones |
 
 ### 5.2 Combo Break Penalty
 Taking damage immediately:
 - Breaks streak: $\text{CurrentStreak} \leftarrow 0$.
 - Resets multiplier: $\text{ScoreMultiplier} \leftarrow 1\text{x}$.
-- Displays a red `COMBO BREAK` warning via `ComboTextUI`.
-- Fires camera shake (`CameraShake.Trauma += 0.5f`) and damage vignette.
+- Displays `COMBO LOST` via `ComboTextUI` after a combo of at least five.
+- Triggers the game failure path; the exact presentation depends on runtime components.
 
 ---
 

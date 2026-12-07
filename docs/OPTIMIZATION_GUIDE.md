@@ -1,6 +1,6 @@
 # Catch Rhythm - Performance & Optimization Guide
 
-This guide details optimization strategies, profiling metrics, garbage collection reduction, and asset compression workflows for running Catch Rhythm smoothly at 60 FPS on low-to-mid-range mobile devices.
+This guide records optimization targets and implementation notes. The performance budgets below are goals; no device benchmark results are verified here.
 
 ---
 
@@ -8,12 +8,12 @@ This guide details optimization strategies, profiling metrics, garbage collectio
 
 | Metric | Target (Mobile Android/iOS) | Target (Desktop PC) | Current Status |
 |---|---|---|---|
-| **Target Frame Rate** | $60\text{ FPS}$ (Constant) | $120+\text{ FPS}$ | Achievable with pooling |
-| **Max Frame Time** | $16.6\text{ ms}$ | $8.3\text{ ms}$ | Peak $< 12.0\text{ ms}$ |
-| **Garbage Collection** | $0\text{ bytes/frame}$ during gameplay | $0\text{ bytes/frame}$ | Fully pooled in Phase 5 |
-| **RAM Footprint** | $< 180\text{ MB}$ | $< 500\text{ MB}$ | Currently inflated by WAVs |
-| **Draw Calls (Batches)**| $< 65\text{ draw calls}$ | $< 150\text{ draw calls}$ | Within budget |
-| **App Bundle Size** | $< 120\text{ MB}$ APK / IPA | $< 300\text{ MB}$ | Currently ~1.5 GB uncompressed |
+| **Target Frame Rate** | $60\text{ FPS}$ | $120+\text{ FPS}$ | Unverified |
+| **Max Frame Time** | $16.6\text{ ms}$ | $8.3\text{ ms}$ | Unverified |
+| **Garbage Collection** | $0\text{ bytes/frame}$ during gameplay | $0\text{ bytes/frame}$ | Unverified |
+| **RAM Footprint** | $< 180\text{ MB}$ | $< 500\text{ MB}$ | Unverified |
+| **Draw Calls (Batches)**| $< 65\text{ draw calls}$ | $< 150\text{ draw calls}$ | Unverified |
+| **App Bundle Size** | $< 120\text{ MB}$ APK / IPA | $< 300\text{ MB}$ | Goal only; no Unity 6 build measured |
 
 ---
 
@@ -25,7 +25,7 @@ Garbage collection spikes cause noticeable frame stutter (micro-freezes), which 
 In earlier iterations, `SpawnerWithAudio.cs` used `GameObject.Instantiate()` every $0.35$ seconds, and `DestroyWithTag.cs` called `GameObject.Destroy()`. This generated substantial heap allocations and frequent GC pauses.
 
 #### Solution:
-- **`ObjectPooler`**: Pre-instantiates 20 obstacle row units into memory at scene launch.
+- **`ObjectPooler`**: Creates prefab instances on first use and reuses instances after recycling.
 - **Queue Recycling**: Objects are moved off-screen, deactivated, and re-enqueued.
 - **Result**: Zero runtime heap allocation during active obstacle translation.
 
@@ -34,13 +34,13 @@ In earlier iterations, `SpawnerWithAudio.cs` used `GameObject.Instantiate()` eve
 - **Tag Comparison**: Replaced `collision.gameObject.tag == "Player"` with `collision.CompareTag("Player")` to prevent string heap allocation during collision detection.
 
 ### 2.3 Audio Array Pre-Allocation
-`AudioPeer.cs` maintains static pre-allocated arrays for FFT buffers:
+`AudioPeer.cs` maintains instance arrays for FFT buffers. The raw sample, frequency-band and decay arrays are private; the visualizer band arrays are public:
 ```csharp
-public static float[] samples = new float[512];
-public static float[] freqBand = new float[8];
-public static float[] bandBuffer = new float[8];
-public static float[] audioBand = new float[8];
-public static float[] audioBandBuffer = new float[8];
+private float[] samples = new float[512];
+private float[] freqBands = new float[8];
+private float[] bandBuffer = new float[8];
+public float[] audioBand = new float[8];
+public float[] audioBandBuffer = new float[8];
 ```
 No arrays are instantiated inside `Update()`.
 
@@ -48,7 +48,7 @@ No arrays are instantiated inside `Update()`.
 
 ## 3. Audio Asset Compression Recipe
 
-The 89 music files in `Assets/Musics/` are raw 16-bit PCM `.wav` files totaling ~1.4 GB. In a production build, uncompressed audio leads to excessive download sizes, high memory consumption, and slow loading.
+`Assets/Musics/` contains 50 `.wav` and 40 `.mp3` files. The 50 WAV importer metadata files specify Vorbis streaming; MP3 settings and resulting build size are not verified here.
 
 ### Recommended Audio Importer Settings in Unity
 
@@ -75,7 +75,7 @@ The 89 music files in `Assets/Musics/` are raw 16-bit PCM `.wav` files totaling 
 ```
 
 ### Automated Batch Audio Optimization Script
-If Unity Editor is open, the following editor script can be placed in `Assets/Editor/AudioOptimizer.cs` to batch-convert all 89 tracks with one click:
+`Assets/Editor/AudioOptimizer.cs` is the existing editor utility for updating audio importer settings. In Unity 6, `preloadAudioData` is set on `AudioImporterSampleSettings`:
 
 ```csharp
 #if UNITY_EDITOR
@@ -98,8 +98,8 @@ public class AudioOptimizer
                 settings.loadType = AudioClipLoadType.Streaming;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.quality = 0.70f;
+                settings.preloadAudioData = false;
                 importer.defaultSampleSettings = settings;
-                importer.preloadAudioData = false;
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
         }
@@ -126,10 +126,8 @@ The background features multiple audio-reactive monolithic cubes (`AudioCube.cs`
 
 ## 5. Mobile Ergonomics & Battery Life
 
-### 5.1 DPI-Compensated Touch Drag
-Touch sensitivity adapts dynamically to physical device pixel density:
-$$\text{DeltaX} = \text{Input.GetTouch(0).deltaPosition.x} \times \left(\frac{\text{Screen.dpi}}{160}\right)$$
-This prevents erratic super-fast dragging on 4K mobile displays while keeping the game responsive on 720p budget devices.
+### 5.1 Screen-Width-Scaled Touch Drag
+Touch delta uses `1080f / Mathf.Max(1f, Screen.width)`, `touchSpeed`, and the `TouchSensitivity` preference, then applies a lane-boundary clamp. Device behavior has not been measured in this guide.
 
 ### 5.2 Haptic Feedback Power Management
 `HapticFeedback.cs` invokes `Handheld.Vibrate()` exclusively on milestone events (combo tiers, taking damage, song completion). It avoids continuous frame-by-frame vibration to conserve battery life and prevent device motor overheating.

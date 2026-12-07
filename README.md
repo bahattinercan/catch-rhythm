@@ -30,15 +30,13 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Uni
 
 ## Tech Stack
 
-- **Engine**: Unity `2020.3.36f1` (declared in `ProjectSettings/ProjectVersion.txt`)
-- **Language / Runtime**: C# (.NET / Mono scripting runtime)
+- **Engine**: Unity `6000.3.28f1` (declared in `ProjectSettings/ProjectVersion.txt`)
+- **Language / Runtime**: C# (runtime and API compatibility profile pending verification)
 - **Primary Packages & Dependencies** (declared in `Packages/manifest.json`):
-  - `com.unity.textmeshpro` (`3.0.6`): UI typography and font asset management
-  - `com.unity.ugui` (`1.0.0`): Unity UI canvas and event system
-  - `com.unity.timeline` (`1.4.8`): Director and timeline playback
-  - `com.unity.device-simulator` (`3.0.3-preview`): In-editor mobile screen simulation
-  - `com.unity.test-framework` (`1.1.31`): Unity testing package
-  - Built-in Unity modules: `audio`, `physics`, `particlesystem`, `ui`, `director`, `jsonserialize`
+  - `com.unity.ugui` (`2.0.0`): UGUI and TextMeshPro support
+  - `com.unity.timeline` (`1.8.13`): Director and timeline playback
+  - `com.unity.test-framework` (`1.6.0`): Unity testing package; EditMode test setup is being introduced
+  - The manifest has no explicit `com.unity.modules.*` entries. Unity resolves editor-provided modules and IDE integrations; `Packages/packages-lock.json` is editor-generated.
 
 ## Project Structure
 
@@ -51,7 +49,7 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Uni
 | `Assets/Models/` | 3D models and meshes for player shapes, background elements, crystals, and flags | Own / Mixed 3D models |
 | `Assets/Materials/` | Shaders and materials for color themes, obstacle rendering, and visualizer elements | Own data |
 | `Assets/Animations/` | Animation controllers and clips (`animeGirl.controller`) | Own / Mixed data |
-| `Assets/Musics/` | 89 uncompressed `.wav` audio tracks (~1.4 GB total) used for rhythm levels | Third-party / Bundled audio |
+| `Assets/Musics/` | 50 `.wav` and 40 `.mp3` audio files used for rhythm levels | Third-party / Bundled audio |
 | `Assets/Sounds/` | Sound effects (`chosenOne.wav`, `collectSound.wav`) and license document (`license.pdf`) | Mixed data / Sound assets |
 | `Assets/VFX/` | Particle systems for collection bursts and fireworks | Own data |
 | `Assets/İcons/` | 2D UI sprites, button textures, stars, and lock indicators | Own / Mixed 2D art |
@@ -66,24 +64,36 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Uni
 
 1. **Prerequisites**:
    - Install [Unity Hub](https://unity.com/download).
-   - Install Unity Editor version `2020.3.36f1`.
+   - Install Unity Editor version `6000.3.28f1`. Install the Android Build Support module before attempting Android validation.
 2. **Opening the Project**:
    - Open Unity Hub, click **Add**, and select the `catch-rhythm` repository root directory.
-   - Ensure Unity version `2020.3.36f1` is selected.
-   - Open the project. The first launch will reimport assets (this may take several minutes due to ~1.4 GB of uncompressed audio tracks in `Assets/Musics/`).
+   - Ensure Unity version `6000.3.28f1` is selected.
+   - Open the project. Unity may import or reserialize assets on first launch; duration depends on the machine and has not been measured here.
 3. **Entry Scene**:
    - The primary entry scene is `Assets/Scenes/Menu.unity` (configured as scene index 0 in `ProjectSettings/EditorBuildSettings.asset`).
    - Open `Assets/Scenes/Menu.unity` in the Unity Editor and press **Play** in the toolbar.
    - In the menu, select an available song or press the random play button to transition to `Assets/Scenes/Gameplay.unity` (scene index 1).
 4. **Controls**:
    - Keyboard: Left Arrow and Right Arrow to move across lanes.
-   - Touch: Click and drag horizontally in the Game view or Device Simulator.
+   - Touch: Click and drag horizontally in the Game view or use a connected touch device.
+
+### Local build and tests
+
+Run the editor in batch mode from the repository root:
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe" -batchmode -quit -projectPath (Get-Location).Path -executeMethod UnityEditor.EditorApplication.Exit
+```
+
+The Unity 6 migration was completed in commit `eeeb38e`. The Android release profile is decided as min API 25, target API 34, IL2CPP, and ARM64 only, but remains unverified because no Android build has been produced and the Android module is not installed.
+
+Run the local EditMode suite with `powershell -ExecutionPolicy Bypass -File .\unity-tests.ps1` when the Unity editor and test setup are available. Static checks run in CI through `scripts/static-checks.sh`.
 
 ## Repository Notes
 
-- **Tests**: No automated test suite or unit tests are included in the repository (the Unity Test Framework package is registered in `Packages/manifest.json`, but no test scripts exist under `Assets/`).
-- **CI/CD**: There are no continuous integration or automated build workflows configured for this repository.
-- **Commit History**: The repository contains a single snapshot commit (`291f349 .`) from October 2022.
+- **Tests**: Unity Test Framework `1.6.0` is declared. EditMode test setup is being introduced; do not treat it as existing test coverage until tests are present and run.
+- **License**: MIT, Copyright (c) 2025-2026 bahattinercan.
+- **Engine migration**: Migrated from Unity `2020.3.36f1` to `6000.3.28f1` in commit `eeeb38e`.
 - **Project Status**: Catch Rhythm is an experimental prototype exploring procedural audio-reactive obstacle spawning and hypercasual mobile mechanics. It was not developed into a published or maintained commercial product.
 
 ## Third-Party Assets

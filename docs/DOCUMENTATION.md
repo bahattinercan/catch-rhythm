@@ -1,6 +1,6 @@
 # Catch Rhythm - Complete Game & Technical Documentation
 
-Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity 2020.3.36f1 (C#). This document provides a complete specification covering game design, technical architecture, procedural generation algorithms, audio processing, and data persistence.
+Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity 6000.3.28f1 (C#), migrated from 2020.3.36f1 in commit `eeeb38e`. This document summarizes game design, technical architecture, procedural generation, audio processing, and data persistence.
 
 > [!TIP]
 > **Modular Documentation Suite**: For focused deep-dive documents, see:
@@ -50,8 +50,8 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built in Unity
 
 - **Title**: Catch Rhythm
 - **Genre**: Audio-Reactive 3D Rhythm Runner / Hypercasual
-- **Platform Target**: Mobile (Android / iOS) & PC (Windows)
-- **Engine**: Unity 2020.3.36f1 (C# / .NET)
+- **Platform Status**: Windows PC project; Android release profile is decided but unverified. iOS deployment floor is 15.0 in project settings; release/device validation is pending.
+- **Engine**: Unity 6000.3.28f1 (C# / .NET)
 - **Visual Style**: Minimalist Neon / Low-Poly Cyberpunk with emissive toon-shaded materials and real-time audio visualizer geometry.
 - **High Concept**: A fast-paced runner where the music literally constructs the road. Rather than using pre-baked beatmaps, an onboard Fast Fourier Transform (FFT) analyzer reads any audio track in real time to generate obstacle gates, pulsating visualizers, and rhythmic color-shifting waves.
 
@@ -132,7 +132,7 @@ Collecting matching obstacles without taking damage builds an escalating combo s
 - **Tier 2 (10–24 Streak)**: $2\text{x}$ Multiplier (`#00E5FF` Neon Cyan) with milestone chime.
 - **Tier 3 (25–49 Streak)**: $3\text{x}$ Multiplier (`#D500F9` Electric Magenta) with milestone chime.
 - **Tier 4 (50+ Streak)**: $4\text{x}$ Multiplier (`#FFD700` Radiant Gold) with milestone chime and heavy pulse.
-- **Combo Break**: Colliding with an opposing anti-color obstacle resets streak to 0, resets multiplier to $1\text{x}$, and displays a red `COMBO BREAK` warning.
+- **Combo Loss**: Colliding with an opposing anti-color obstacle resets the combo; `ComboTextUI` displays `COMBO LOST` when the previous combo was at least five.
 - **Max Combo**: Tracked throughout the song and presented on the victory / game over results screen (`ScorePanel.cs`).
 
 ### Health, Scoring & Star System
@@ -195,34 +195,33 @@ classDiagram
     class AudioPeer {
         +static AudioPeer instance
         -AudioSource audioSource
-        +float[] samples
-        +float[] freqBand
-        +float[] bandBuffer
+        -float[] samples
+        -float[] freqBands
+        -float[] bandBuffer
         +float[] audioBand
         +float[] audioBandBuffer
-        +int highestBand
-        +int highestBand2
-        -GetSpectrumAudioSource()
+        +float highestBand
+        +float highestBand2
         -MakeFrequencyBands()
         -BandBuffer()
         -CreateAudioBands()
     }
 
     class ObjectPooler {
-        +static ObjectPooler instance
+        +static ObjectPooler Instance
         -Dictionary poolDictionary
-        +SpawnFromPool(string, Vector3, Quaternion) GameObject
+        +SpawnFromPool(GameObject, Vector3, Quaternion, Transform) GameObject
         +ReturnToPool(GameObject)
     }
 
     class SoundFeedback {
-        +static SoundFeedback instance
-        +PlayDamageSound()
-        +PlayGateSound()
-        +PlayWinSound()
-        +PlayGameOverSound()
-        +PlayComboMilestoneSound()
-        +PlayClickSound()
+        +static SoundFeedback Instance
+        +PlayCollect(AudioClip)
+        +PlayDamage()
+        +PlayGatePass()
+        +PlayUIClick()
+        +PlayGameOver()
+        +PlayVictory()
     }
 
     class SpawnerWithAudio {
@@ -265,7 +264,7 @@ classDiagram
 ### Object Pooling & Zero-Allocation Pipeline
 
 Implemented in [`ObjectPooler.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/ObjectPooler.cs) and [`DestroyYourselfWithTag.cs`](file:///C:/Orca/catch-rhythm/Assets/Scripts/Base Scripts/DestroyYourselfWithTag.cs):
-- Eliminates runtime GC pauses by pre-instantiating 20 obstacle row entities at scene launch.
+- Reuses obstacle row instances after first-use creation; the pool does not pre-instantiate a fixed number at scene launch.
 - Rather than invoking `Destroy()`, off-screen obstacles deactivate and re-enter the pool queue, achieving zero-allocation runtime performance during active gameplay.
 
 ### Procedural Audio Synthesis
@@ -385,7 +384,7 @@ The project defines two scenes registered in `EditorBuildSettings.asset`:
   - Displays song title, artist, duration, high score, and earned stars.
   - Shows locked/unlocked state with purchase button showing crystal cost.
 - **Song Search Filter (`SongSearchUI.cs`)**:
-  Live search bar that dynamically filters all 89 tracks by title and artist in real time.
+  Live search bar that filters the registered music list by title and artist in real time.
 - **Purchase Confirmation Dialog (`PurchaseConfirmationUI.cs`)**:
   Modal prompt that prevents accidental crystal spending by confirming track purchases.
 - **Settings Modal Dialog (`SettingsModalUI.cs`)**:
@@ -446,7 +445,7 @@ catch-rhythm/
 │   ├── Animations/               # Animation clips & controllers (animeGirl.controller)
 │   ├── Materials/                # Palette materials (blue, purple, red, yellow) & toon shaders
 │   ├── Models/                   # 3D meshes for shapes (cube, triangle, hex, pentagon, crystals)
-│   ├── Musics/                   # 89 uncompressed .wav music tracks (~1.4 GB)
+│   ├── Musics/                   # 50 WAV and 40 MP3 music files
 │   ├── Packages/                 # Vendored third-party assets
 │   │   ├── Shader/JMO Assets/    # Toony Colors Free v2.0 toon shader suite
 │   │   ├── Text/TextMesh Pro/    # Font assets, glyphs, and shaders
@@ -474,7 +473,7 @@ catch-rhythm/
 │   ├── Sounds/                   # SFX (collectSound.wav, chosenOne.wav) & license.pdf
 │   └── VFX/                      # Collection bursts, fireworks, trails
 ├── Packages/
-│   └── manifest.json             # Unity package dependencies (TMP, UGUI, Device Simulator, etc.)
+│   └── manifest.json             # Unity packages; UGUI 2.0.0 provides UGUI and TextMeshPro
 ├── ProjectSettings/              # Project settings & build indices
 └── README.md                     # High-level repository overview
 ```
@@ -484,13 +483,13 @@ catch-rhythm/
 ## 7. Developer & Build Guide
 
 ### Environment Setup
-1. **Unity Version**: Install **Unity 2020.3.36f1** via Unity Hub.
+1. **Unity Version**: Install **Unity 6000.3.28f1** via Unity Hub.
 2. **Project Open**:
-   - Add the project root in Unity Hub and select `2020.3.36f1`.
-   - Initial asset import may take 5–10 minutes due to the large uncompressed audio library in `Assets/Musics/`.
+   - Add the project root in Unity Hub and select `6000.3.28f1`.
+   - Initial import duration depends on the machine and Unity's import work; it has not been benchmarked here.
 3. **Target Platforms**:
    - **PC Standalone**: Windows x86_64.
-   - **Mobile**: Android (API level 24+) or iOS. Ensure Device Simulator package is installed for testing mobile screen ratios.
+   - **Android release profile (decided, unverified)**: min API 25, target API 34, IL2CPP, ARM64 only. No Android build has been produced; install Android Build Support and validate the profile before claiming platform support. The project iOS deployment floor is 15.0; device/build validation is pending.
 
 ### Adding New Songs
 To add a new audio track to the game:
@@ -502,5 +501,5 @@ To add a new audio track to the game:
 
 ### Known Limitations & Roadmap for Production
 - **Object Pooling**: Obstacles and visualizer cubes are instantiated and destroyed at runtime via `Instantiate`/`Destroy`. Implementing an object pool (`ObjectPool<GameObject>`) would significantly improve mobile frame pacing and eliminate garbage collection pauses.
-- **Audio Compression**: The 89 bundled `.wav` tracks take ~1.4 GB. Converting to compressed Vorbis/MP3 with stream-from-disc flags enabled will reduce build size by over 80%.
-- **Audio Pre-Processing / Lookahead**: Currently, audio is analyzed in real time. Because obstacles spawn 92.85 units ahead of the player, high peaks instantiate obstacles instantaneously, creating a slight time-space offset depending on translation velocity. Implementing a 1.5–2.0 second lookahead buffer or pre-baked beatmap extraction would guarantee 100% mathematical hit-synchronicity.
+- **Audio Verification**: The 50 WAV importer metadata files are configured for Vorbis streaming. MP3 settings, build size, and runtime memory impact remain unverified; no compression benchmark is claimed.
+- **Audio Timing Verification**: The project has a dual-stream lookahead implementation. Runtime beat alignment has not been measured, so this document makes no exact-synchronization claim.
