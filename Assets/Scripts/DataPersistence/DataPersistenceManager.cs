@@ -13,6 +13,9 @@ public class DataPersistenceManager : MonoBehaviour
     public List<IDataPersistence> dataPersistenceObjects;
     private FileDataHandler dataHandler;
 
+    public bool HasUnreadableSave { get; private set; }
+    public string UnreadableSaveBackupPath { get; private set; }
+
     public static DataPersistenceManager instance { get; private set; }
 
     private void Awake()
@@ -40,23 +43,35 @@ public class DataPersistenceManager : MonoBehaviour
     {
         // load any saved data from a file using the data handler
         this.gameData = dataHandler.Load();
+        HasUnreadableSave = dataHandler.LastLoadFailed;
+        UnreadableSaveBackupPath = dataHandler.BackupPath;
 
         // if no data can be loaded, initialize to a new game
         if (this.gameData == null)
         {
-            Debug.Log("No data was found. Initializing data to defaults.");
+            Debug.Log(HasUnreadableSave ? "Unreadable save preserved; initializing a fresh in-memory game." : "No data was found. Initializing data to defaults.");
             NewGame();
         }
+
+        MusicListSO catalog = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
+        bool migrated = gameData.MigrateMusicProgress(catalog.musics);
 
         // push the loaded data to all other scripts that need it
         foreach (IDataPersistence dataPersistenceObj in dataPersistenceObjects)
         {
             dataPersistenceObj.LoadData(gameData);
         }
+        if (migrated && !HasUnreadableSave)
+            dataHandler.Save(gameData);
     }
 
-    public void SaveGame()
+    public bool SaveGame()
     {
+        if (HasUnreadableSave)
+        {
+            Debug.LogError("Save blocked because an unreadable save must remain preserved at " + dataHandler.SavePath + ". Backup: " + UnreadableSaveBackupPath);
+            return false;
+        }
         Debug.Log("Save Game");
         // pass the data to other scripts so they can update it
         foreach (IDataPersistence dataPersistenceObj in dataPersistenceObjects)
@@ -65,7 +80,49 @@ public class DataPersistenceManager : MonoBehaviour
         }
 
         // save that data to a file using the data handler
-        dataHandler.Save(gameData);
+        return dataHandler.Save(gameData);
+    }
+
+    public bool TryPurchaseSong(MusicSO music, int cost)
+    {
+        if (HasUnreadableSave || music == null || cost < 0 || gameData == null || gameData.cristal < cost || music.canPlay)
+            return false;
+
+        int previousCrystals = gameData.cristal;
+        SerializableMusic record = gameData.musicProgress.Find(item => item.songId == music.GetStableSongId());
+        if (record == null)
+        {
+            record = music.GetSerializable();
+            gameData.musicProgress.Add(record);
+        }
+        bool previousCanPlay = record.canPlay;
+        gameData.cristal -= cost;
+        record.canPlay = true;
+        music.canPlay = true;
+        gameData.musics = new List<SerializableMusic>(gameData.musicProgress);
+        if (dataHandler.Save(gameData))
+            return true;
+
+        gameData.cristal = previousCrystals;
+        record.canPlay = previousCanPlay;
+        music.canPlay = false;
+        gameData.musics = new List<SerializableMusic>(gameData.musicProgress);
+        return false;
+    }
+
+    public bool TryGrantRunReward(int crystals, int stars)
+    {
+        if (HasUnreadableSave || gameData == null || crystals < 0 || stars < 0)
+            return false;
+        int previousCrystals = gameData.cristal;
+        int previousStars = gameData.stars;
+        gameData.cristal += crystals;
+        gameData.stars += stars;
+        if (SaveGame())
+            return true;
+        gameData.cristal = previousCrystals;
+        gameData.stars = previousStars;
+        return false;
     }
 
     private void OnApplicationQuit()

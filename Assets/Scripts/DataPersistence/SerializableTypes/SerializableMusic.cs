@@ -2,6 +2,7 @@
 public class SerializableMusic
 {
     public int id;
+    public string songId;
     public bool canPlay;
     public int score;
     public int star;
@@ -14,6 +15,7 @@ public class SerializableMusic
     public void SetMusic(MusicSO musicSO)
     {
         id = musicSO.id;
+        songId = musicSO.GetStableSongId();
         canPlay = musicSO.canPlay;
         score = musicSO.score;
         star = musicSO.star;

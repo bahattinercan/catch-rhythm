@@ -9,6 +9,11 @@ public class MenuMusicButtonUI : MonoBehaviour
     int cristalCost;
     private void Start()
     {
+        if (name.StartsWith("reklamButton-", System.StringComparison.Ordinal))
+        {
+            gameObject.SetActive(false);
+            return;
+        }
         GetComponent<Button>().onClick.AddListener(Button);
     }
 
@@ -29,9 +34,7 @@ public class MenuMusicButtonUI : MonoBehaviour
             Transform musicPanel = transform.parent.parent.parent;
             Menu.instance.CristalButton(id,cristalCost,musicPanel);
         }            
-        else if (names[0] == "reklamButton")
-            Menu.instance.ReklamButton(id);
-        else
+        else if (names[0] == "playButton")
             Menu.instance.PlayButton(id);
     }
 }

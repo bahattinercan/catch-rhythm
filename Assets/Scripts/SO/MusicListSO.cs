@@ -16,8 +16,18 @@ public class MusicListSO : ScriptableObject
 
     public void SetClip(int index)
     {
-        clipIndex = index;
+        bool usedFallback;
+        clipIndex = ValidateIndex(index, out usedFallback);
         currentMusic = musics[clipIndex];
+    }
+
+    public int ValidateIndex(int index, out bool usedFallback)
+    {
+        if (musics == null || musics.Count == 0)
+            throw new System.InvalidOperationException("MusicListSO catalog is empty; add at least one music entry before selecting a song.");
+
+        usedFallback = index < 0 || index >= musics.Count;
+        return usedFallback ? 0 : index;
     }
 
     public MusicSO GetClip(int index)

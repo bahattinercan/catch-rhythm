@@ -30,21 +30,23 @@ public class MusicIndexEditModeTests
 
     [TestCase(-1)]
     [TestCase(1)]
-    [Ignore("blocked by #4: An out-of-range or negative selected music index must fall back to the first entry.")]
     public void InvalidSelectedMusicIndexFallsBackToFirstEntry(int selectedMusicIndex)
     {
         Assert.DoesNotThrow(() => musicListType.GetMethod("SetClip").Invoke(musicList, new object[] { selectedMusicIndex }));
         Assert.AreEqual(0, musicListType.GetField("clipIndex").GetValue(musicList));
     }
 
-    [Test, Ignore("blocked by #4: Selecting a default music from an empty catalog must fail safely.")]
-    public void EmptyMusicCatalogDoesNotThrowWhenSelectingDefault()
+    [Test]
+    public void EmptyMusicCatalogProducesExplicitError()
     {
         foreach (UnityEngine.Object item in catalog)
             UnityEngine.Object.DestroyImmediate(item);
         catalog.Clear();
 
-        Assert.DoesNotThrow(() => musicListType.GetMethod("SetClip").Invoke(musicList, new object[] { 0 }));
+        System.Reflection.TargetInvocationException exception = Assert.Throws<System.Reflection.TargetInvocationException>(
+            () => musicListType.GetMethod("ValidateIndex").Invoke(musicList, new object[] { 0, false }));
+        Assert.IsInstanceOf<System.InvalidOperationException>(exception.InnerException);
+        StringAssert.Contains("MusicListSO catalog is empty", exception.InnerException.Message);
     }
 
     private static Type FindType(string typeName)

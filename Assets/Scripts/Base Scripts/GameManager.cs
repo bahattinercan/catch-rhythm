@@ -66,6 +66,8 @@ public class GameManager : MonoBehaviour, IDataPersistence
     public int cristalValue = 50;
     private int scoreToCristalDivider = 10;
     private int startStarNumber;
+    private bool runFinalized;
+    private bool runRewardApplied;
 
     // enums
     public EGameState eGameState;
@@ -187,11 +189,21 @@ public class GameManager : MonoBehaviour, IDataPersistence
     private void AwakeMusicSetup()
     {
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
+        if (musicListSO == null)
+            throw new InvalidOperationException("MusicListSO catalog asset was not found in Resources.");
 
         if (!PlayerPrefs.HasKey(Prefs.selectedMusicIndex))
             PlayerPrefs.SetInt(Prefs.selectedMusicIndex, 0);
 
-        musicListSO.SetClip(PlayerPrefs.GetInt(Prefs.selectedMusicIndex));
+        int storedIndex = PlayerPrefs.GetInt(Prefs.selectedMusicIndex);
+        bool usedFallback;
+        int validatedIndex = musicListSO.ValidateIndex(storedIndex, out usedFallback);
+        if (usedFallback)
+        {
+            Debug.LogWarning("Invalid selectedMusicIndex " + storedIndex + "; using the first MusicListSO catalog entry.");
+            PlayerPrefs.SetInt(Prefs.selectedMusicIndex, validatedIndex);
+        }
+        musicListSO.SetClip(validatedIndex);
 
         musicSO = musicListSO.GetClip();
         startStarNumber = musicSO.star;
@@ -256,6 +268,12 @@ public class GameManager : MonoBehaviour, IDataPersistence
         else
         {
             score += value;
+            if (value < 0)
+            {
+                combo = 0;
+                comboMultiplier = 1;
+                OnComboChanged?.Invoke(combo, comboMultiplier);
+            }
         }
 
         UpdateScore();
@@ -403,10 +421,28 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         if (musicSO.score < score)
         {
-            MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
-            musicListSO.musics[musicSO.id].score = score;
-            musicListSO.musics[musicSO.id].star = GetScoreStar();
+            musicSO.score = score;
+            musicSO.star = GetScoreStar();
         }
+    }
+
+    private void FinalizeRun()
+    {
+        if (runFinalized)
+            return;
+        SaveScore();
+        DataPersistenceManager manager = DataPersistenceManager.instance;
+        if (manager == null || manager.gameData == null)
+        {
+            runFinalized = true;
+            return;
+        }
+        if (!runRewardApplied)
+        {
+            // Run rewards are deterministic: grant the existing score-to-crystal conversion once when the run ends.
+            runRewardApplied = manager.TryGrantRunReward(GetCristalValue(), Mathf.Max(0, musicSO.star - startStarNumber));
+        }
+        runFinalized = runRewardApplied;
     }
 
     public void PauseGame()
@@ -456,13 +492,13 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         Time.timeScale = 1;
         eGameState = EGameState.gameover;
-        SaveScore();
-        DataPersistenceManager.instance.SaveGame();
+        FinalizeRun();
         SceneManager.LoadScene(SceneList.menu);
     }
 
     public void Restart()
     {
+        FinalizeRun();
         Time.timeScale = 1;
         PlayerPrefs.SetInt(Prefs.selectedMusicIndex, musicSO.id);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
@@ -500,7 +536,7 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         PauseGame();
         eGameState = EGameState.gameover;
-        SaveScore();
+        FinalizeRun();
         if (SoundFeedback.Instance != null)
         {
             SoundFeedback.Instance.PlayGameOver();
@@ -512,7 +548,7 @@ public class GameManager : MonoBehaviour, IDataPersistence
     {
         PauseGame();
         eGameState = EGameState.win;
-        SaveScore();
+        FinalizeRun();
         if (SoundFeedback.Instance != null)
         {
             SoundFeedback.Instance.PlayVictory();
@@ -523,39 +559,20 @@ public class GameManager : MonoBehaviour, IDataPersistence
     public void LoadData(GameData data)
     {
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
-        for (int i = 0; i < data.musics.Count; i++)
+        for (int i = 0; i < data.musicProgress.Count; i++)
         {
-            musicListSO.musics[i].SetMusic(data.musics[i]);
+            SerializableMusic saved = data.musicProgress[i];
+            MusicSO target = musicListSO.musics.Find(music => music.GetStableSongId() == saved.songId);
+            if (target != null)
+                target.SetMusic(saved);
         }
     }
 
     public void SaveData(GameData data)
     {
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
-        if (data.musics.Count == 0)
-        {
-            for (int i = 0; i < musicListSO.musics.Count; i++)
-            {
-                SerializableMusic music = musicListSO.musics[i].GetSerializable();
-                if (!data.musics.Contains(music))
-                {
-                    data.musics.Add(music);
-                }
-            }
-        }
-        else
-        {
-            for (int i = 0; i < musicListSO.musics.Count; i++)
-            {
-                data.musics[i] = musicListSO.musics[i].GetSerializable();
-            }
-        }
-        data.cristal += GetCristalValue();
-        if (startStarNumber < musicSO.star)
-        {
-            data.stars -= startStarNumber;
-            data.stars += musicSO.star;
-        }
+        data.musicProgress = musicListSO.GetSerializableMusics();
+        data.musics = new List<SerializableMusic>(data.musicProgress);
     }
 
     #endregion Game Functions

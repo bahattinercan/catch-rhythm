@@ -163,7 +163,6 @@ public class Menu : MonoBehaviour, IDataPersistence
         cristalButtonT.GetComponent<MenuMusicButtonUI>().SetCristalCost(price);
         cristalButtonT.Find("text").GetComponent<TextMeshProUGUI>().text = price.ToString();
 
-        musicPanel.Find("panel/buttonsPanel/reklamButton").name = "reklamButton-" + music.id;
         musicPanel.Find("panel/buttonsPanel/playButton").name = "playButton-" + music.id;
 
         // panel buttons
@@ -173,8 +172,10 @@ public class Menu : MonoBehaviour, IDataPersistence
     public void MusicPanelButtons(MusicSO music, Transform musicPanel,int price)
     {
         Button cristalButton = musicPanel.Find("panel/buttonsPanel").GetChild(0).GetComponent<Button>();
-        Button reklamButton = musicPanel.Find("panel/buttonsPanel").GetChild(1).GetComponent<Button>();
         Button playButton = musicPanel.Find("panel/buttonsPanel").GetChild(2).GetComponent<Button>();
+        Transform removedAdButton = musicPanel.Find("panel/buttonsPanel/reklamButton");
+        if (removedAdButton != null)
+            removedAdButton.gameObject.SetActive(false);
 
         Image lockImage = musicPanel.Find("panel/detailPanel/lockImage").GetComponent<Image>();               
 
@@ -182,11 +183,10 @@ public class Menu : MonoBehaviour, IDataPersistence
         if (music.canPlay)
         {
             cristalButton.gameObject.SetActive(false);
-            reklamButton.gameObject.SetActive(false);
             playButton.gameObject.SetActive(true);
             lockImage.sprite = openedLock;
         }
-        // else cristal and ad(reklam) button will be visible
+        // Locked tracks can only be unlocked through the crystal purchase flow.
         else
         {
             cristalButton.gameObject.SetActive(true);
@@ -198,7 +198,6 @@ public class Menu : MonoBehaviour, IDataPersistence
             {
                 cristalButton.interactable = false;
             }
-            reklamButton.gameObject.SetActive(true);
             playButton.gameObject.SetActive(false);
             lockImage.sprite = closedLock;
         }
@@ -211,36 +210,33 @@ public class Menu : MonoBehaviour, IDataPersistence
         {
             PurchaseConfirmationUI.Instance.PromptPurchase(id, songTitle, cristalCost, cristals.value, () =>
             {
-                cristals.value -= cristalCost;
-                cristalText.text = cristals.value.ToString();
-                OnCristalChanged?.Invoke(cristals.value);
-                musicListSO.musics[id].canPlay = true;
-                MusicPanelButtons(musicListSO.musics[id], musicPanel, cristalCost);
-                DataPersistenceManager.instance.SaveGame();
-                SoundFeedback.Instance?.PlayVictory();
+                TryPurchaseSong(id, cristalCost, musicPanel);
             });
         }
         else
         {
-            cristals.value -= cristalCost;
-            cristalText.text = cristals.value.ToString();
-            OnCristalChanged?.Invoke(cristals.value);
-            musicListSO.musics[id].canPlay = true;
-            MusicPanelButtons(musicListSO.musics[id], musicPanel, cristalCost);
+            TryPurchaseSong(id, cristalCost, musicPanel);
         }
     }
 
-    public void ReklamButton(int id)
+    public bool TryPurchaseSong(int id, int cristalCost, Transform musicPanel = null)
     {
-        musicListSO.musics[id].canPlay = true;
-        Transform musicPanel = musicButtonContainer.Find("musicPanel-" + id);
+        if (id < 0 || id >= musicListSO.musics.Count || cristalCost < 0 || cristals.value < cristalCost)
+            return false;
+        MusicSO music = musicListSO.musics[id];
+        if (music.canPlay)
+            return false;
+
+        if (DataPersistenceManager.instance == null || !DataPersistenceManager.instance.TryPurchaseSong(music, cristalCost))
+            return false;
+
+        cristals.value -= cristalCost;
+        cristalText.text = cristals.value.ToString();
+        OnCristalChanged?.Invoke(cristals.value);
         if (musicPanel != null)
-        {
-            int price = (int)musicListSO.musics[id].clip.length * 4;
-            MusicPanelButtons(musicListSO.musics[id], musicPanel, price);
-        }
-        DataPersistenceManager.instance.SaveGame();
+            MusicPanelButtons(music, musicPanel, cristalCost);
         SoundFeedback.Instance?.PlayVictory();
+        return true;
     }
 
     public void PlayButton(int id)
@@ -283,9 +279,12 @@ public class Menu : MonoBehaviour, IDataPersistence
     {
         // load music datas
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
-        for (int i = 0; i < data.musics.Count; i++)
+        for (int i = 0; i < data.musicProgress.Count; i++)
         {
-            musicListSO.musics[i].SetMusic(data.musics[i]);
+            SerializableMusic saved = data.musicProgress[i];
+            MusicSO target = musicListSO.musics.Find(music => music.GetStableSongId() == saved.songId);
+            if (target != null)
+                target.SetMusic(saved);
         }
 
         // cristal and star texts
@@ -306,24 +305,8 @@ public class Menu : MonoBehaviour, IDataPersistence
     public void SaveData(GameData data)
     {
         MusicListSO musicListSO = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
-        if (data.musics.Count == 0)
-        {
-            for (int i = 0; i < musicListSO.musics.Count; i++)
-            {
-                SerializableMusic music = musicListSO.musics[i].GetSerializable();
-                if (!data.musics.Contains(music))
-                {
-                    data.musics.Add(music);
-                }
-            }
-        }
-        else
-        {
-            for (int i = 0; i < musicListSO.musics.Count; i++)
-            {
-                data.musics[i] = musicListSO.musics[i].GetSerializable();
-            }
-        }
+        data.musicProgress = musicListSO.GetSerializableMusics();
+        data.musics = new List<SerializableMusic>(data.musicProgress);
         data.cristal = cristals.value;
         data.stars = stars.value;
         cristalText.text = cristals.value.ToString();
