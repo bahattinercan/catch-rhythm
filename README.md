@@ -79,6 +79,8 @@ Catch Rhythm is an audio-reactive 3D rhythm runner game prototype built with Uni
 
 ### Local build and tests
 
+See [Android signing](docs/SIGNING.md) for development and release signing steps.
+
 Run the editor in batch mode from the repository root:
 
 ```powershell

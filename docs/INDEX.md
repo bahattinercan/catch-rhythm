@@ -16,6 +16,7 @@ This documentation suite is organized modularly to serve programmers, game desig
 | [**API & Component Reference**](API_REFERENCE.md) | Complete C# class reference covering all namespaces, public methods, inspector properties, events, and singletons. | Developers, Modders |
 | [**Performance & Optimization Guide**](OPTIMIZATION_GUIDE.md) | Mobile profiling, GC allocation elimination, audio asset compression recipes, rendering batching, and haptics. | Mobile Engineers, Technical Artists |
 | [**Testing & QA Manual**](TESTING_AND_QA.md) | Quality assurance test matrices, aspect ratio verification, edge case suites, and automated validation gates. | QA Engineers, Release Managers |
+| [**Android Signing**](SIGNING.md) | Local development builds and secure Android release signing without committing credentials. | Release Managers, Android Developers |
 | [**Complete Specification (Legacy Hub)**](DOCUMENTATION.md) | The unified single-document specification combining all high-level technical notes and design summaries. | General Reference |
 | [**Deficiencies & Roadmap**](DEFICIENCIES_AND_ROADMAP.md) | Historical audit of project deficiencies, Phase 1–5 feature implementations, and remaining backlog. | Project Management |
 

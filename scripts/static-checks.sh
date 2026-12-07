@@ -4,6 +4,8 @@ set -eu
 python3 - <<'PY'
 import json
 import pathlib
+import re
+import subprocess
 import sys
 
 root = pathlib.Path.cwd()
@@ -35,6 +37,12 @@ gameplay = build_settings.find("Assets/Scenes/Gameplay.unity")
 checks.append(("menu-before-gameplay", menu >= 0 and gameplay > menu, "expected Menu before Gameplay"))
 asmdef = root / "Assets/Tests/EditMode/CatchRhythm.EditMode.Tests.asmdef"
 checks.append(("editmode-asmdef", asmdef.is_file(), "test assembly definition missing"))
+tracked = subprocess.run(["git", "ls-files"], cwd=root, check=True, capture_output=True, text=True).stdout.splitlines()
+tracked_keystores = [path for path in tracked if re.search(r"\.(keystore|jks|p12)$", path, re.IGNORECASE)]
+settings = (root / "ProjectSettings/ProjectSettings.asset").read_text(encoding="utf-8")
+keystore_name = re.search(r"^[ \t]*AndroidKeystoreName:[ \t]*([^\r\n]*?)[ \t]*$", settings, re.MULTILINE)
+signing_hygiene = not tracked_keystores and keystore_name is not None and not keystore_name.group(1)
+checks.append(("signing-hygiene", signing_hygiene, "tracked keystore or non-empty AndroidKeystoreName"))
 for name, passed, detail in checks:
     print(("OK " if passed else "FAIL ") + name + (" " + detail if not passed else ""))
 sys.exit(0 if all(passed for _, passed, _ in checks) else 1)
