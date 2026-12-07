@@ -26,7 +26,7 @@ public class ScorePanel : MonoBehaviour
         int maxCombo = GameManager.instance.GetMaxCombo();
         if (maxCombo > 1)
         {
-            scoreText.text = $"{score}\n<size=50%>MAX COMBO: {maxCombo}</size>";
+            scoreText.text = LocalizationManager.Get("score.max_combo", score, maxCombo);
         }
         else
         {

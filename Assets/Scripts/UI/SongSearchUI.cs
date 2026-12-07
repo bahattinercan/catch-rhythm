@@ -8,13 +8,18 @@ public class SongSearchUI : MonoBehaviour
     private TMP_InputField searchInput;
     private Transform musicButtonContainer;
     private Button clearButton;
+    private TextMeshProUGUI placeholderText;
     private List<Transform> cachedPanels = new List<Transform>();
 
     private void Start()
     {
         musicButtonContainer = GameObject.Find("musicButtonContainer")?.transform;
         SetupSearchBar();
+        LocalizationManager.LanguageChanged += RefreshPlaceholder;
     }
+
+    private void OnDestroy() { LocalizationManager.LanguageChanged -= RefreshPlaceholder; }
+    private void RefreshPlaceholder() { if (placeholderText != null) placeholderText.text = LocalizationManager.Get("search.placeholder"); }
 
     private void SetupSearchBar()
     {
@@ -62,8 +67,8 @@ public class SongSearchUI : MonoBehaviour
         phRT.anchorMin = Vector2.zero;
         phRT.anchorMax = Vector2.one;
 
-        TextMeshProUGUI placeholderText = placeholderGO.GetComponent<TextMeshProUGUI>();
-        placeholderText.text = "Search song or artist...";
+        placeholderText = placeholderGO.GetComponent<TextMeshProUGUI>();
+        placeholderText.text = LocalizationManager.Get("search.placeholder");
         placeholderText.fontSize = 20f;
         placeholderText.fontStyle = FontStyles.Italic;
         placeholderText.color = new Color(0.6f, 0.65f, 0.75f, 0.7f);

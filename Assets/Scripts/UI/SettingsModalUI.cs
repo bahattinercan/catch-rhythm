@@ -10,6 +10,8 @@ public class SettingsModalUI : MonoBehaviour
     private Slider musicSlider;
     private Slider sfxSlider;
     private Slider sensSlider;
+    private readonly System.Collections.Generic.Dictionary<string, TextMeshProUGUI> localizedLabels = new System.Collections.Generic.Dictionary<string, TextMeshProUGUI>();
+    private TextMeshProUGUI languageValue;
 
     private void Awake()
     {
@@ -51,15 +53,15 @@ public class SettingsModalUI : MonoBehaviour
         GameObject card = new GameObject("Card", typeof(RectTransform), typeof(Image));
         card.transform.SetParent(modalRoot.transform, false);
         RectTransform cardRect = card.GetComponent<RectTransform>();
-        cardRect.sizeDelta = new Vector2(460f, 520f);
+        cardRect.sizeDelta = new Vector2(460f, 600f);
         Image cardImg = card.GetComponent<Image>();
         cardImg.color = new Color(0.12f, 0.14f, 0.22f, 1f);
 
         // Title
-        CreateText(card.transform, "SETTINGS", new Vector2(0, 200), 38f, Color.white);
+        AddLocalizedText(card.transform, "settings.title", new Vector2(0, 200), 38f, Color.white);
 
         // Music Volume
-        CreateText(card.transform, "Music Volume", new Vector2(0, 130), 22f, new Color(0.8f, 0.8f, 0.8f));
+        AddLocalizedText(card.transform, "settings.music_volume", new Vector2(0, 130), 22f, new Color(0.8f, 0.8f, 0.8f));
         musicSlider = CreateSlider(card.transform, new Vector2(0, 90), Prefs.GetMusicVolume());
         musicSlider.onValueChanged.AddListener((v) =>
         {
@@ -69,7 +71,7 @@ public class SettingsModalUI : MonoBehaviour
         });
 
         // SFX Volume
-        CreateText(card.transform, "Sound Effects (SFX)", new Vector2(0, 30), 22f, new Color(0.8f, 0.8f, 0.8f));
+        AddLocalizedText(card.transform, "settings.sfx_volume", new Vector2(0, 30), 22f, new Color(0.8f, 0.8f, 0.8f));
         sfxSlider = CreateSlider(card.transform, new Vector2(0, -10), Prefs.GetSfxVolume());
         sfxSlider.onValueChanged.AddListener((v) =>
         {
@@ -78,7 +80,7 @@ public class SettingsModalUI : MonoBehaviour
         });
 
         // Touch Sensitivity
-        CreateText(card.transform, "Touch Sensitivity", new Vector2(0, -70), 22f, new Color(0.8f, 0.8f, 0.8f));
+        AddLocalizedText(card.transform, "settings.touch_sensitivity", new Vector2(0, -70), 22f, new Color(0.8f, 0.8f, 0.8f));
         sensSlider = CreateSlider(card.transform, new Vector2(0, -110), Mathf.InverseLerp(Prefs.MinimumTouchSensitivity, Prefs.MaximumTouchSensitivity, Prefs.GetTouchSensitivity()));
         sensSlider.onValueChanged.AddListener((v) =>
         {
@@ -87,18 +89,45 @@ public class SettingsModalUI : MonoBehaviour
                 player.ApplySensitivity(sensitivity);
         });
 
+        AddLocalizedText(card.transform, "settings.language", new Vector2(0, -150), 20f, new Color(0.8f, 0.8f, 0.8f));
+        GameObject languageButton = new GameObject("LanguageButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        languageButton.transform.SetParent(card.transform, false);
+        RectTransform languageRect = languageButton.GetComponent<RectTransform>();
+        languageRect.anchoredPosition = new Vector2(0, -180);
+        languageRect.sizeDelta = new Vector2(180, 42);
+        languageButton.GetComponent<Image>().color = new Color(0.2f, 0.25f, 0.35f, 1f);
+        languageValue = CreateText(languageButton.transform, LocalizationManager.Get(LocalizationManager.CurrentLanguage == "en" ? "language.english" : "language.turkish"), Vector2.zero, 20f, Color.white);
+        languageButton.GetComponent<Button>().onClick.AddListener(() => LocalizationManager.SetLanguage(LocalizationManager.CurrentLanguage == "en" ? "tr" : "en"));
+
         // Close Button
         GameObject closeBtnGO = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
         closeBtnGO.transform.SetParent(card.transform, false);
         RectTransform btnRect = closeBtnGO.GetComponent<RectTransform>();
-        btnRect.anchoredPosition = new Vector2(0, -190);
+        btnRect.anchoredPosition = new Vector2(0, -250);
         btnRect.sizeDelta = new Vector2(240, 55);
         closeBtnGO.GetComponent<Image>().color = new Color(0.2f, 0.6f, 1f, 1f);
         closeBtnGO.GetComponent<Button>().onClick.AddListener(Close);
-        CreateText(closeBtnGO.transform, "CLOSE", Vector2.zero, 24f, Color.white);
+        AddLocalizedText(closeBtnGO.transform, "common.close", Vector2.zero, 24f, Color.white);
+        LocalizationManager.LanguageChanged += RefreshLocalizedLabels;
+        RefreshLocalizedLabels();
 
         modalRoot.SetActive(false);
     }
+
+    private TextMeshProUGUI AddLocalizedText(Transform parent, string key, Vector2 pos, float fontSize, Color color)
+    {
+        TextMeshProUGUI text = CreateText(parent, LocalizationManager.Get(key), pos, fontSize, color);
+        localizedLabels[key] = text;
+        return text;
+    }
+
+    private void RefreshLocalizedLabels()
+    {
+        foreach (var label in localizedLabels) label.Value.text = LocalizationManager.Get(label.Key);
+        if (languageValue != null) languageValue.text = LocalizationManager.Get(LocalizationManager.CurrentLanguage == "en" ? "language.english" : "language.turkish");
+    }
+
+    private void OnDestroy() { LocalizationManager.LanguageChanged -= RefreshLocalizedLabels; }
 
     public void Open()
     {

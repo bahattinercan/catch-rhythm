@@ -13,6 +13,10 @@ public class PurchaseConfirmationUI : MonoBehaviour
     private Button confirmButton;
     private Button cancelButton;
     private Action onConfirmedAction;
+    private int activeSongId;
+    private string activeSongTitle;
+    private int activePrice;
+    private int activeBalance;
 
     private void Awake()
     {
@@ -49,10 +53,10 @@ public class PurchaseConfirmationUI : MonoBehaviour
         cardImg.color = new Color(0.12f, 0.14f, 0.22f, 1f);
 
         // Title
-        titleText = CreateText(card.transform, "UNLOCK SONG", new Vector2(0, 110), 32f, Color.white);
+        titleText = CreateText(card.transform, LocalizationManager.Get("purchase.unlock_song"), new Vector2(0, 110), 32f, Color.white);
 
         // Message
-        messageText = CreateText(card.transform, "Do you want to unlock this song?", new Vector2(0, 25), 22f, new Color(0.85f, 0.85f, 0.9f));
+        messageText = CreateText(card.transform, string.Empty, new Vector2(0, 25), 22f, new Color(0.85f, 0.85f, 0.9f));
         messageText.rectTransform.sizeDelta = new Vector2(420, 100);
 
         // Confirm Button
@@ -64,7 +68,7 @@ public class PurchaseConfirmationUI : MonoBehaviour
         confirmGO.GetComponent<Image>().color = new Color(0.15f, 0.75f, 0.35f, 1f);
         confirmButton = confirmGO.GetComponent<Button>();
         confirmButton.onClick.AddListener(OnConfirmClicked);
-        CreateText(confirmGO.transform, "CONFIRM", Vector2.zero, 22f, Color.white);
+        CreateText(confirmGO.transform, LocalizationManager.Get("common.confirm"), Vector2.zero, 22f, Color.white);
 
         // Cancel Button
         GameObject cancelGO = new GameObject("CancelButton", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -75,46 +79,63 @@ public class PurchaseConfirmationUI : MonoBehaviour
         cancelGO.GetComponent<Image>().color = new Color(0.4f, 0.45f, 0.55f, 1f);
         cancelButton = cancelGO.GetComponent<Button>();
         cancelButton.onClick.AddListener(Close);
-        CreateText(cancelGO.transform, "CANCEL", Vector2.zero, 22f, Color.white);
+        CreateText(cancelGO.transform, LocalizationManager.Get("common.cancel"), Vector2.zero, 22f, Color.white);
 
         modalRoot.SetActive(false);
     }
 
     public void PromptPurchase(int songId, string songTitle, int price, int currentCrystals, Action onConfirm)
     {
+        activeSongId = songId;
+        activeSongTitle = songTitle;
+        activePrice = price;
+        activeBalance = currentCrystals;
         onConfirmedAction = onConfirm;
         modalRoot.SetActive(true);
         SoundFeedback.Instance?.PlayUIClick();
+        LocalizationManager.LanguageChanged -= RefreshOpenPrompt;
+        LocalizationManager.LanguageChanged += RefreshOpenPrompt;
 
         if (currentCrystals < price)
         {
-            titleText.text = "NOT ENOUGH CRYSTALS";
+            titleText.text = LocalizationManager.Get("purchase.not_enough_title");
             titleText.color = new Color(1f, 0.3f, 0.3f);
-            messageText.text = $"You need <color=#FFD700>{price}</color> crystals to unlock this track.\nYou currently have <color=#00FFFF>{currentCrystals}</color>.";
+            messageText.text = LocalizationManager.Get("purchase.not_enough", price, currentCrystals);
             confirmButton.gameObject.SetActive(false);
-            cancelButton.GetComponentInChildren<TextMeshProUGUI>().text = "OK";
+            cancelButton.GetComponentInChildren<TextMeshProUGUI>().text = LocalizationManager.Get("common.ok");
             cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -100);
         }
         else
         {
-            titleText.text = "UNLOCK TRACK";
+            titleText.text = LocalizationManager.Get("purchase.unlock_song");
             titleText.color = Color.white;
-            messageText.text = $"Unlock '<color=#00FFFF>{songTitle}</color>'\nfor <color=#FFD700>{price}</color> crystals?\nRemaining: {currentCrystals - price}";
+            messageText.text = LocalizationManager.Get("purchase.prompt", songTitle, price, currentCrystals);
             confirmButton.gameObject.SetActive(true);
-            cancelButton.GetComponentInChildren<TextMeshProUGUI>().text = "CANCEL";
+            cancelButton.GetComponentInChildren<TextMeshProUGUI>().text = LocalizationManager.Get("common.cancel");
             cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(100, -100);
+        }
+    }
+
+    private void RefreshOpenPrompt()
+    {
+        if (modalRoot != null && modalRoot.activeSelf)
+        {
+            PromptPurchase(activeSongId, activeSongTitle, activePrice, activeBalance, onConfirmedAction);
+            confirmButton.GetComponentInChildren<TextMeshProUGUI>().text = LocalizationManager.Get("common.confirm");
         }
     }
 
     private void OnConfirmClicked()
     {
         SoundFeedback.Instance?.PlayUIClick();
+        LocalizationManager.LanguageChanged -= RefreshOpenPrompt;
         modalRoot.SetActive(false);
         onConfirmedAction?.Invoke();
     }
 
     public void Close()
     {
+        LocalizationManager.LanguageChanged -= RefreshOpenPrompt;
         SoundFeedback.Instance?.PlayUIClick();
         modalRoot.SetActive(false);
     }

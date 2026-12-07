@@ -10,6 +10,7 @@ public class ComboTextUI : MonoBehaviour
     private float targetScale = 1.0f;
     private float displayTimer = 0f;
     private int lastCombo = 0;
+    private int lastMultiplier = 1;
 
     [Header("Colors per Multiplier Tier")]
     public Color tier1Color = new Color(0.2f, 0.9f, 1f, 1f);   // 1x (Cyan)
@@ -29,14 +30,23 @@ public class ComboTextUI : MonoBehaviour
         {
             GameManager.instance.OnComboChanged += HandleComboChanged;
         }
+        LocalizationManager.LanguageChanged += RefreshLocalizedText;
     }
 
     private void OnDestroy()
     {
+        LocalizationManager.LanguageChanged -= RefreshLocalizedText;
         if (GameManager.instance != null)
         {
             GameManager.instance.OnComboChanged -= HandleComboChanged;
         }
+    }
+
+    private void RefreshLocalizedText()
+    {
+        if (comboText == null) return;
+        if (lastCombo > 1) comboText.text = LocalizationManager.Get("combo.active", lastCombo, lastMultiplier);
+        else if (lastCombo == 0 && displayTimer > 0f) comboText.text = LocalizationManager.Get("combo.lost");
     }
 
     private void SetupUI()
@@ -74,7 +84,7 @@ public class ComboTextUI : MonoBehaviour
         if (combo > 1)
         {
             // Active combo streak
-            comboText.text = $"{combo} COMBO\n<size=65%>{multiplier}x MULTIPLIER</size>";
+            comboText.text = LocalizationManager.Get("combo.active", combo, multiplier);
 
             // Tier color
             if (multiplier >= 4) comboText.color = tier4Color;
@@ -96,7 +106,7 @@ public class ComboTextUI : MonoBehaviour
         else if (combo == 0 && lastCombo >= 5)
         {
             // Combo break
-            comboText.text = "<size=80%>COMBO LOST</size>";
+            comboText.text = LocalizationManager.Get("combo.lost");
             comboText.color = breakColor;
             currentScale = 1.25f;
             displayTimer = 0.8f;
@@ -107,6 +117,7 @@ public class ComboTextUI : MonoBehaviour
         }
 
         lastCombo = combo;
+        lastMultiplier = multiplier;
     }
 
     private void Update()

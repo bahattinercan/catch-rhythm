@@ -86,6 +86,8 @@ public class SpawnerWithAudio : MonoBehaviour
                 else
                 {
                     child.name = "bad";
+                    child.gameObject.SetActive(true);
+                    if (child.childCount > 0) child.GetChild(0).gameObject.SetActive(true);
                     if (obs != null) obs.color = GameManager.instance.antiColorType;
                     if (rend != null) rend.material = badMat;
                 }

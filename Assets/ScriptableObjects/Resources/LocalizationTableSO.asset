@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a341c1a351754a50bca4b69f07105e82, type: 3}
+  m_Name: LocalizationTableSO
+  m_EditorClassIdentifier: 
+  rows:
+  - key: settings.title
+    en: SETTINGS
+    tr: AYARLAR
+  - key: settings.music_volume
+    en: Music Volume
+    tr: "M\u00fczik Sesi"
+  - key: settings.sfx_volume
+    en: Sound Effects (SFX)
+    tr: Ses Efektleri (SFX)
+  - key: settings.touch_sensitivity
+    en: Touch Sensitivity
+    tr: Dokunma Hassasiyeti
+  - key: settings.language
+    en: Language
+    tr: Dil
+  - key: language.english
+    en: English
+    tr: "\u0130ngilizce"
+  - key: language.turkish
+    en: Turkish
+    tr: "T\u00fcrk\u00e7e"
+  - key: common.close
+    en: CLOSE
+    tr: KAPAT
+  - key: purchase.unlock_song
+    en: UNLOCK SONG
+    tr: "\u015eARKININ K\u0130L\u0130D\u0130N\u0130 A\u00c7"
+  - key: purchase.prompt
+    en: Unlock {0} for {1} crystals? You currently have {2} crystals.
+    tr: "{0} \u015fark\u0131s\u0131n\u0131n kilidini {1} kristalle a\u00e7mak ister misiniz? \u015eu anda {2} kristaliniz var."
+  - key: purchase.not_enough_title
+    en: NOT ENOUGH CRYSTALS
+    tr: "YETERL\u0130 KR\u0130STAL YOK"
+  - key: purchase.not_enough
+    en: You need {0} crystals to unlock this track. You currently have {1}.
+    tr: "Bu par\u00e7an\u0131n kilidini a\u00e7mak i\u00e7in {0} kristal gerekli. \u015eu anda {1} kristalin var."
+  - key: common.confirm
+    en: CONFIRM
+    tr: ONAYLA
+  - key: common.cancel
+    en: CANCEL
+    tr: "\u0130PTAL"
+  - key: common.ok
+    en: OK
+    tr: TAMAM
+  - key: common.play
+    en: PLAY
+    tr: OYNA
+  - key: common.ad
+    en: AD
+    tr: REKLAM
+  - key: difficulty.easy
+    en: Easy
+    tr: Kolay
+  - key: search.placeholder
+    en: Search song or artist...
+    tr: "\u015eark\u0131 veya sanat\u00e7\u0131 ara..."
+  - key: combo.active
+    en: "{0} COMBO\n<size=65%>{1}x MULTIPLIER</size>"
+    tr: "{0} KOMBO\n<size=65%>{1}x \u00c7ARPAN</size>"
+  - key: combo.lost
+    en: <size=80%>COMBO LOST</size>
+    tr: <size=80%>KOMBO BOZULDU</size>
+  - key: score.max_combo
+    en: "{0}\n<size=50%>MAX COMBO: {1}</size>"
+    tr: "{0}\n<size=50%>EN Y\u00dcKSEK KOMBO: {1}</size>"
+  - key: health.count
+    en: "{0}/2"
+    tr: "{0}/2"
+  - key: health.label
+    en: HP
+    tr: CAN
+  - key: artist.default
+    en: Catch Rhythm
+    tr: Catch Rhythm
+  - key: artist.unknown
+    en: Song
+    tr: "\u015eark\u0131"

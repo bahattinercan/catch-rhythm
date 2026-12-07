@@ -7,11 +7,16 @@ public class HpPanel : MonoBehaviour
 {
     private List<Image> images;
     private TextMeshProUGUI text;
+    private TextMeshProUGUI labelText;
 
     private void Start()
     {
         images = new List<Image>();
         text = transform.GetChild(0).GetComponent<TextMeshProUGUI>();
+        foreach (TextMeshProUGUI candidate in FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None))
+            if (candidate.text == "HP") labelText = candidate;
+        RefreshLabel();
+        LocalizationManager.LanguageChanged += RefreshLabel;
 
         Transform lowerRoot = transform.GetChild(1);
         for (int i = 0; i < lowerRoot.childCount; i++)
@@ -22,9 +27,12 @@ public class HpPanel : MonoBehaviour
         GameManager.instance.OnHpChanged += OnHpChanged;
     }
 
+    private void RefreshLabel() { if (labelText != null) labelText.text = LocalizationManager.Get("health.label"); }
+    private void OnDestroy() { LocalizationManager.LanguageChanged -= RefreshLabel; }
+
     private void OnHpChanged(int hp)
     {
-        text.text = hp + "/2";
+        text.text = LocalizationManager.Get("health.count", hp);
         Color c = images[0].color;
         for (int i = 0; i < images.Count; i++)
         {

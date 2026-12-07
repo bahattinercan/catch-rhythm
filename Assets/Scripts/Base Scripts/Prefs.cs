@@ -2,6 +2,7 @@ using UnityEngine;
 
 public static class Prefs
 {
+    public const string LanguageKey = "Language";
     public const string selectedMusicIndex = "selectedMusicIndex";
     public const string MusicVolumeKey = "MusicVolume";
     public const string SfxVolumeKey = "SFXVolume";
@@ -24,6 +25,12 @@ public static class Prefs
     public static float GetTouchSensitivity() => LoadFloat(TouchSensitivityKey, DefaultTouchSensitivity, MinimumTouchSensitivity, MaximumTouchSensitivity);
     public static float GetMusicVolume() => LoadFloat(MusicVolumeKey, DefaultVolume, MinimumVolume, MaximumVolume);
     public static float GetSfxVolume() => LoadFloat(SfxVolumeKey, DefaultVolume, MinimumVolume, MaximumVolume);
+    public static string GetLanguage() => PlayerPrefs.GetString(LanguageKey, "en") == "tr" ? "tr" : "en";
+    public static void SetLanguage(string language)
+    {
+        PlayerPrefs.SetString(LanguageKey, language == "tr" ? "tr" : "en");
+        PlayerPrefs.Save();
+    }
 
     public static float SetTouchSensitivity(float value) => StoreFloat(TouchSensitivityKey, value, MinimumTouchSensitivity, MaximumTouchSensitivity);
     public static float SetMusicVolume(float value) => StoreFloat(MusicVolumeKey, value, MinimumVolume, MaximumVolume);

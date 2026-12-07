@@ -47,6 +47,7 @@ public class Menu : MonoBehaviour, IDataPersistence
     // Start is called before the first frame update
     private void Start()
     {
+        LocalizationManager.LanguageChanged += RefreshLocalizedMusicLabels;
         cristalText = GameObject.Find("cristalHolder/text").GetComponent<TextMeshProUGUI>();
         starText = GameObject.Find("starHolder/text").GetComponent<TextMeshProUGUI>();
         GameObject.Find("randomMusicButton").GetComponent<Button>().onClick.AddListener(RandomPlayButton);
@@ -64,6 +65,24 @@ public class Menu : MonoBehaviour, IDataPersistence
                 canvas.gameObject.AddComponent<SongSearchUI>();
 
             CreateSettingsButton(canvas.transform);
+        }
+    }
+
+    private void OnDestroy() { LocalizationManager.LanguageChanged -= RefreshLocalizedMusicLabels; }
+
+    private void RefreshLocalizedMusicLabels()
+    {
+        if (musicButtonContainer == null) return;
+        foreach (Transform panel in musicButtonContainer)
+        {
+            foreach (Transform item in panel.GetComponentsInChildren<Transform>(true))
+            {
+                TextMeshProUGUI text = item.GetComponent<TextMeshProUGUI>();
+                if (text == null) continue;
+                if (item.name == "easyLevelText") text.text = LocalizationManager.Get("difficulty.easy");
+                else if (item.parent != null && item.parent.name == "reklamButton") text.text = LocalizationManager.Get("common.ad");
+                else if (item.parent != null && item.parent.name.StartsWith("playButton-", StringComparison.Ordinal)) text.text = LocalizationManager.Get("common.play");
+            }
         }
     }
 
@@ -123,7 +142,7 @@ public class Menu : MonoBehaviour, IDataPersistence
         musicPanel.Find("image").GetComponent<Image>().sprite = music.image;
 
         string trackName = music.clip.name;
-        string artistName = "Catch Rhythm";
+        string artistName = LocalizationManager.Get("artist.default");
 
         string[] musicStringList = music.clip.name.Split('-');
         if (musicStringList.Length >= 3)
@@ -164,6 +183,7 @@ public class Menu : MonoBehaviour, IDataPersistence
         cristalButtonT.Find("text").GetComponent<TextMeshProUGUI>().text = price.ToString();
 
         musicPanel.Find("panel/buttonsPanel/playButton").name = "playButton-" + music.id;
+        RefreshLocalizedMusicLabels();
 
         // panel buttons
         MusicPanelButtons(music, musicPanel,price);
@@ -205,7 +225,7 @@ public class Menu : MonoBehaviour, IDataPersistence
 
     public void CristalButton(int id, int cristalCost, Transform musicPanel)
     {
-        string songTitle = musicPanel.Find("panel/musicNamePanel/text")?.GetComponent<TextMeshProUGUI>()?.text ?? "Song";
+        string songTitle = musicPanel.Find("panel/musicNamePanel/text")?.GetComponent<TextMeshProUGUI>()?.text ?? LocalizationManager.Get("artist.unknown");
         if (PurchaseConfirmationUI.Instance != null)
         {
             PurchaseConfirmationUI.Instance.PromptPurchase(id, songTitle, cristalCost, cristals.value, () =>
