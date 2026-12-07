@@ -1,0 +1,16 @@
+﻿name: Unity validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Unity tests run locally via unity-tests.ps1 and are not run in CI by decision.
+      - name: Run static checks
+        run: bash scripts/static-checks.sh
