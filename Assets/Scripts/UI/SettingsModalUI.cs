@@ -60,30 +60,31 @@ public class SettingsModalUI : MonoBehaviour
 
         // Music Volume
         CreateText(card.transform, "Music Volume", new Vector2(0, 130), 22f, new Color(0.8f, 0.8f, 0.8f));
-        musicSlider = CreateSlider(card.transform, new Vector2(0, 90), PlayerPrefs.GetFloat("MusicVolume", 1.0f));
+        musicSlider = CreateSlider(card.transform, new Vector2(0, 90), Prefs.GetMusicVolume());
         musicSlider.onValueChanged.AddListener((v) =>
         {
-            PlayerPrefs.SetFloat("MusicVolume", v);
-            AudioSource musicSrc = GameObject.Find("Music")?.GetComponent<AudioSource>();
-            if (musicSrc != null) musicSrc.volume = v;
+            float volume = Prefs.SetMusicVolume(v);
+            foreach (AudioPeer peer in FindObjectsByType<AudioPeer>(FindObjectsSortMode.None))
+                peer.ApplyMusicVolume(volume);
         });
 
         // SFX Volume
         CreateText(card.transform, "Sound Effects (SFX)", new Vector2(0, 30), 22f, new Color(0.8f, 0.8f, 0.8f));
-        sfxSlider = CreateSlider(card.transform, new Vector2(0, -10), PlayerPrefs.GetFloat("SFXVolume", 1.0f));
+        sfxSlider = CreateSlider(card.transform, new Vector2(0, -10), Prefs.GetSfxVolume());
         sfxSlider.onValueChanged.AddListener((v) =>
         {
-            PlayerPrefs.SetFloat("SFXVolume", v);
-            SoundFeedback.Instance?.SetVolume(v);
+            float volume = Prefs.SetSfxVolume(v);
+            SoundFeedback.Instance?.SetVolume(volume);
         });
 
         // Touch Sensitivity
         CreateText(card.transform, "Touch Sensitivity", new Vector2(0, -70), 22f, new Color(0.8f, 0.8f, 0.8f));
-        sensSlider = CreateSlider(card.transform, new Vector2(0, -110), PlayerPrefs.GetFloat("TouchSensitivity", 1.0f) / 2.0f);
+        sensSlider = CreateSlider(card.transform, new Vector2(0, -110), Mathf.InverseLerp(Prefs.MinimumTouchSensitivity, Prefs.MaximumTouchSensitivity, Prefs.GetTouchSensitivity()));
         sensSlider.onValueChanged.AddListener((v) =>
         {
-            float sens = Mathf.Lerp(0.5f, 2.5f, v);
-            PlayerPrefs.SetFloat("TouchSensitivity", sens);
+            float sensitivity = Prefs.SetTouchSensitivity(Mathf.Lerp(Prefs.MinimumTouchSensitivity, Prefs.MaximumTouchSensitivity, v));
+            foreach (PlayerMovement player in FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None))
+                player.ApplySensitivity(sensitivity);
         });
 
         // Close Button

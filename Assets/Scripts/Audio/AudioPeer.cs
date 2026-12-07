@@ -52,13 +52,12 @@ public class AudioPeer : MonoBehaviour
 
         AudioProfile(audioProfileFloat);
         audioSource = GetComponent<AudioSource>();
-        audioSource.volume = PlayerPrefs.GetFloat("MusicVolume", 1.0f);
+        ApplyMusicVolume(Prefs.GetMusicVolume());
         if (GameManager.instance != null && GameManager.instance.musicSO != null)
         {
             audioSource.clip = GameManager.instance.musicSO.clip;
         }
 
-        sampleMultiplier = audioSource.volume > 0.001f ? Mathf.Pow(audioSource.volume, -1) : 1f;
 
         // Synchronize MusicController delay with lookahead setting
         MusicController mc = GetComponent<MusicController>();
@@ -75,6 +74,16 @@ public class AudioPeer : MonoBehaviour
         {
             audioSource.Play();
         }
+    }
+
+    internal void ApplyMusicVolume(float volume)
+    {
+        float safeVolume = Mathf.Clamp(volume, Prefs.MinimumVolume, Prefs.MaximumVolume);
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+        if (audioSource != null)
+            audioSource.volume = safeVolume;
+        sampleMultiplier = safeVolume > 0.001f ? 1f / safeVolume : 1f;
     }
 
     private void InitializeLeadAudioSource()
