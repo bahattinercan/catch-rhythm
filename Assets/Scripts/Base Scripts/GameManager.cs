@@ -39,6 +39,8 @@ public class GameManager : MonoBehaviour, IDataPersistence
     private BackgroundColorChanger backgroundColorChanger;
     private SpawnerWithAudio spawnerWithAudio;
     private ParticleSystem collectParticle;
+    private OnboardingOverlayUI onboardingOverlay;
+    private DataPersistenceManager dataPersistenceManager;
 
     // variables
     private int score;
@@ -141,6 +143,17 @@ public class GameManager : MonoBehaviour, IDataPersistence
             {
                 canvas.gameObject.AddComponent<ComboTextUI>();
             }
+            onboardingOverlay = canvas.GetComponentInChildren<OnboardingOverlayUI>();
+            if (onboardingOverlay == null)
+                onboardingOverlay = canvas.gameObject.AddComponent<OnboardingOverlayUI>();
+            dataPersistenceManager = DataPersistenceManager.instance;
+            if (dataPersistenceManager != null)
+            {
+                if (dataPersistenceManager.IsLoaded)
+                    ShowOnboardingForLoadedProfile();
+                else
+                    dataPersistenceManager.GameDataLoaded += ShowOnboardingForLoadedProfile;
+            }
         }
 
         score = 0;
@@ -152,10 +165,30 @@ public class GameManager : MonoBehaviour, IDataPersistence
         InvokeRepeating("CheckAndSpawnChangeColor", 0, changeColorTime);
     }
 
+    private void OnDestroy()
+    {
+        if (dataPersistenceManager != null)
+            dataPersistenceManager.GameDataLoaded -= ShowOnboardingForLoadedProfile;
+    }
+
+    private void ShowOnboardingForLoadedProfile()
+    {
+        if (dataPersistenceManager != null)
+            dataPersistenceManager.GameDataLoaded -= ShowOnboardingForLoadedProfile;
+        onboardingOverlay?.ShowIfNeeded(dataPersistenceManager != null
+            && dataPersistenceManager.gameData != null
+            && !dataPersistenceManager.gameData.hasCompletedTutorial);
+    }
+
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
+            if (onboardingOverlay != null && onboardingOverlay.IsVisible)
+            {
+                onboardingOverlay.Skip();
+                return;
+            }
             if (SettingsModalUI.Instance != null && SettingsModalUI.Instance.isActiveAndEnabled)
             {
                 SettingsModalUI.Instance.Close();

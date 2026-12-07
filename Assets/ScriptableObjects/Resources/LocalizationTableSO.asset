@@ -91,3 +91,30 @@ MonoBehaviour:
   - key: artist.unknown
     en: Song
     tr: "\u015eark\u0131"
+  - key: onboarding.controls.title
+    en: Controls and lanes
+    tr: Kontroller ve \u015feritler
+  - key: onboarding.controls.body
+    en: Use the left and right arrow keys, or drag left and right, to move between the five lanes.
+    tr: Be\u015f \u015ferit aras\u0131nda hareket etmek i\u00e7in sol ve sa\u011f ok tu\u015flar\u0131n\u0131 kullan veya ekran\u0131 sola ve sa\u011fa s\u00fcr\u00fckle.
+  - key: onboarding.colour.title
+    en: Match the colour
+    tr: Rengi e\u015fle\u015ftir
+  - key: onboarding.colour.body
+    en: Collect obstacles that match your current colour. Avoid obstacles with a different colour.
+    tr: Mevcut renginle e\u015fle\u015fen engelleri topla. Farkl\u0131 renkteki engellerden ka\u00e7\u0131n.
+  - key: onboarding.gates.title
+    en: Read the gates
+    tr: Kap\u0131lar\u0131 takip et
+  - key: onboarding.gates.body
+    en: "Gates change your colour. Watch their colour cue: waiting is safe, danger means the gate is approaching."
+    tr: "Kap\u0131lar rengini de\u011fi\u015ftirir. Renk i\u015faretini izle: bekleme g\u00fcvenlidir, tehlike kap\u0131n\u0131n yakla\u015ft\u0131\u011f\u0131n\u0131 g\u00f6sterir."
+  - key: onboarding.next
+    en: NEXT
+    tr: \u0130LER\u0130
+  - key: onboarding.skip
+    en: SKIP
+    tr: ATLA
+  - key: onboarding.finish
+    en: PLAY
+    tr: OYNA

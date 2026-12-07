@@ -8,6 +8,7 @@ public class GameData
     public List<SerializableMusic> musicProgress;
     public int stars;
     public int cristal;
+    public bool hasCompletedTutorial;
 
     // the values defined in this constructor will be the default values
     // the game starts with when there's no data to load
@@ -17,6 +18,32 @@ public class GameData
         musicProgress = new List<SerializableMusic>();
         stars = 0;
         cristal = 250;
+        hasCompletedTutorial = false;
+    }
+
+    public bool MigrateTutorialCompletion()
+    {
+        if (hasCompletedTutorial)
+            return false;
+
+        bool hasProgress = stars > 0;
+        if (!hasProgress)
+            hasProgress = HasPositiveTrackScore(musicProgress) || HasPositiveTrackScore(musics);
+
+        hasCompletedTutorial = hasProgress;
+        return hasProgress;
+    }
+
+    private static bool HasPositiveTrackScore(List<SerializableMusic> tracks)
+    {
+        if (tracks == null)
+            return false;
+        foreach (SerializableMusic music in tracks)
+        {
+            if (music != null && music.score > 0)
+                return true;
+        }
+        return false;
     }
 
     public bool MigrateMusicProgress(IList<MusicSO> catalog)

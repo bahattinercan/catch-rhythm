@@ -13,6 +13,9 @@ public class DataPersistenceManager : MonoBehaviour
     public List<IDataPersistence> dataPersistenceObjects;
     private FileDataHandler dataHandler;
 
+    public event System.Action GameDataLoaded;
+    public bool IsLoaded { get; private set; }
+
     public bool HasUnreadableSave { get; private set; }
     public string UnreadableSaveBackupPath { get; private set; }
 
@@ -55,6 +58,7 @@ public class DataPersistenceManager : MonoBehaviour
 
         MusicListSO catalog = Resources.Load<MusicListSO>(typeof(MusicListSO).Name);
         bool migrated = gameData.MigrateMusicProgress(catalog.musics);
+        migrated |= gameData.MigrateTutorialCompletion();
 
         // push the loaded data to all other scripts that need it
         foreach (IDataPersistence dataPersistenceObj in dataPersistenceObjects)
@@ -63,6 +67,8 @@ public class DataPersistenceManager : MonoBehaviour
         }
         if (migrated && !HasUnreadableSave)
             dataHandler.Save(gameData);
+        IsLoaded = true;
+        GameDataLoaded?.Invoke();
     }
 
     public bool SaveGame()
