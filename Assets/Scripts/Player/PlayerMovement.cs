@@ -2,13 +2,16 @@
 
 public class PlayerMovement : MonoBehaviour
 {
+    private const float LaneLimit = 2.99f;
     public float touchSpeed = 1f;
     public float keyboardSpeed = 10f;
     private Touch theTouch;
+    private bool hasLoggedInvalidMovement;
 
     private void Update()
     {
         float moveDelta = 0f;
+        float movementSensitivity = 1f;
 
         if (Input.GetKey(KeyCode.LeftArrow))
         {
@@ -27,21 +30,58 @@ public class PlayerMovement : MonoBehaviour
             {
                 // Normalize by screen width for DPI-independent dragging with user sensitivity
                 float sensitivity = PlayerPrefs.GetFloat("TouchSensitivity", 1.0f);
+                movementSensitivity = sensitivity;
                 float screenFactor = 1080f / Mathf.Max(1f, Screen.width);
-                moveDelta += theTouch.deltaPosition.x * touchSpeed * sensitivity * screenFactor * Time.deltaTime * 5f;
+                if (IsFinite(sensitivity))
+                {
+                    moveDelta += theTouch.deltaPosition.x * touchSpeed * sensitivity * screenFactor * Time.deltaTime * 5f;
+                }
+                else
+                {
+                    LogInvalidMovementOnce("Touch sensitivity was not finite; movement input was ignored.");
+                }
             }
         }
 
-        if (Mathf.Abs(moveDelta) > 0.0001f)
+        float currentX = transform.position.x;
+        float safeX = CalculateSafeX(currentX, moveDelta, movementSensitivity, out bool rejectedInput);
+        if (rejectedInput)
         {
-            transform.Translate(Vector3.right * moveDelta);
+            LogInvalidMovementOnce("Movement input or player position was not finite; movement input was ignored.");
         }
 
-        // Strictly enforce lane boundary clamp [-2.99f, 2.99f]
-        float clampedX = Mathf.Clamp(transform.position.x, -2.99f, 2.99f);
-        if (transform.position.x != clampedX)
+        if (safeX != currentX)
         {
-            transform.position = new Vector3(clampedX, transform.position.y, transform.position.z);
+            transform.position = new Vector3(safeX, transform.position.y, transform.position.z);
         }
+    }
+
+    internal static float CalculateSafeX(float currentX, float movementDelta, float sensitivity, out bool rejectedInput)
+    {
+        rejectedInput = !IsFinite(currentX) || !IsFinite(movementDelta) || !IsFinite(sensitivity);
+        float safeCurrentX = IsFinite(currentX) ? currentX : 0f;
+        float safeDelta = IsFinite(movementDelta) && IsFinite(sensitivity) ? movementDelta : 0f;
+        float candidateX = safeCurrentX + safeDelta;
+        if (!IsFinite(candidateX))
+        {
+            candidateX = safeCurrentX;
+            rejectedInput = true;
+        }
+
+        // The value is checked above before it reaches Mathf.Clamp.
+        return Mathf.Clamp(candidateX, -LaneLimit, LaneLimit);
+    }
+
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+
+    private void LogInvalidMovementOnce(string message)
+    {
+        if (hasLoggedInvalidMovement)
+            return;
+        hasLoggedInvalidMovement = true;
+        Debug.LogWarning(message, this);
     }
 }

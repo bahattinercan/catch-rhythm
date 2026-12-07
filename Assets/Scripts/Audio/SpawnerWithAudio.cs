@@ -5,6 +5,8 @@ using UnityEngine;
 public class SpawnerWithAudio : MonoBehaviour
 {
     private bool canSpawn = true;
+    private bool prefabConfigurationChecked;
+    private bool hasLoggedSpawnError;
     public GameObject spawnedGO, obsPrefab;
     public Material goodMat, badMat;
     private Transform playerPos;
@@ -14,6 +16,8 @@ public class SpawnerWithAudio : MonoBehaviour
 
     private void Start()
     {
+        if (!ValidatePrefabConfiguration())
+            return;
         audioPeer = GetComponent<AudioPeer>();
         playerPos = GameObject.FindGameObjectWithTag(Tags.playerMovement).transform;
     }
@@ -25,18 +29,30 @@ public class SpawnerWithAudio : MonoBehaviour
 
     private void SpawnCube()
     {
+        if (!ValidatePrefabConfiguration())
+            return;
+
         if (audioPeer.highestBand > .65f && audioPeer.highestBand2 > .45f && canSpawn)
         {
             canSpawn = false;
             Vector3 spawnPosition = new Vector3(0, GameManager.instance.ObsSpawnY, playerPos.position.z + GameManager.instance.spawnDistance);
             if (ObjectPooler.Instance != null)
             {
-                spawnedGO = ObjectPooler.Instance.SpawnFromPool(obsPrefab, spawnPosition, Quaternion.identity, transform);
+                if (!ObjectPooler.Instance.TrySpawnFromPool(obsPrefab, spawnPosition, Quaternion.identity, out spawnedGO, transform))
+                {
+                    DisableSpawningWithError("ObjectPooler could not spawn configured obstacle prefab '" + obsPrefab.name + "'.");
+                    return;
+                }
             }
             else
             {
                 spawnedGO = Instantiate(obsPrefab, spawnPosition, Quaternion.identity);
                 spawnedGO.transform.SetParent(transform);
+            }
+            if (spawnedGO == null)
+            {
+                DisableSpawningWithError("Obstacle prefab '" + obsPrefab.name + "' produced no spawn instance.");
+                return;
             }
             int randomSayi = Random.Range(0, 100);
             if (randomSayi < 80)
@@ -78,6 +94,32 @@ public class SpawnerWithAudio : MonoBehaviour
             CreateEmptySpacesInObs(spawnedGO.transform);
             StartCoroutine(SpawnDelayCo());
         }
+    }
+
+    private bool ValidatePrefabConfiguration()
+    {
+        if (prefabConfigurationChecked)
+        {
+            if (obsPrefab == null)
+                DisableSpawningWithError("SpawnerWithAudio is missing required obstacle prefab reference 'obsPrefab'. Spawning is disabled.");
+            return obsPrefab != null && canSpawn;
+        }
+
+        prefabConfigurationChecked = true;
+        if (obsPrefab != null)
+            return true;
+
+        DisableSpawningWithError("SpawnerWithAudio is missing required obstacle prefab reference 'obsPrefab'. Spawning is disabled.");
+        return false;
+    }
+
+    private void DisableSpawningWithError(string message)
+    {
+        canSpawn = false;
+        if (hasLoggedSpawnError)
+            return;
+        hasLoggedSpawnError = true;
+        Debug.LogError(message, this);
     }
 
     private void CreateEmptySpacesInObs(Transform obs)

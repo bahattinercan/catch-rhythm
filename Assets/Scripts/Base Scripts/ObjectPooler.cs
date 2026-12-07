@@ -18,9 +18,10 @@ public class ObjectPooler : MonoBehaviour
         Instance = this;
     }
 
-    public GameObject SpawnFromPool(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent = null)
+    public bool TrySpawnFromPool(GameObject prefab, Vector3 position, Quaternion rotation, out GameObject instance, Transform parent = null)
     {
-        if (prefab == null) return null;
+        instance = null;
+        if (prefab == null) return false;
         string key = prefab.name;
 
         if (!poolDictionary.ContainsKey(key))
@@ -29,7 +30,7 @@ public class ObjectPooler : MonoBehaviour
         }
 
         Queue<GameObject> queue = poolDictionary[key];
-        GameObject instance = null;
+        instance = null;
 
         while (queue.Count > 0)
         {
@@ -55,7 +56,7 @@ public class ObjectPooler : MonoBehaviour
             instance.SetActive(true);
         }
 
-        return instance;
+        return instance != null;
     }
 
     public bool IsPooled(GameObject obj)
