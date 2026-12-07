@@ -77,3 +77,4 @@ crashlytics-build.properties
 # Agent audit scratch reports (untracked working notes, not project content)
 /.audit/
 TestResults/
+/dist/
