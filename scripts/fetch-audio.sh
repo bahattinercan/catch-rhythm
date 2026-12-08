@@ -298,6 +298,7 @@ for entry in files:
 
 moved = 0
 skipped = 0
+# Only manifest-listed audio binaries are moved; this script never creates, overwrites, or deletes .meta files.
 for entry in files:
     rel_path = entry.get("path", "")
     dest = root / rel_path

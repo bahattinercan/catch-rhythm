@@ -70,6 +70,10 @@ Once the cutover is approved and executed:
   - The large `.wav` audio blobs under `Assets/Musics/` (fetched on demand via `scripts/fetch-audio.sh`)
   - Generated `dist/` archives (ignored via `.gitignore`)
 
+## What stays in Git
+
+The `.wav.meta` sidecars stay in Git because they carry the GUIDs referenced by the music catalog. The hosted archive contains audio binaries only, and `scripts/fetch-audio.sh` restores those binaries beside the existing metas so the GUIDs never change.
+
 ## 5. Licensing and Approval Gate
 
 - **Third-Party Licensing Notice**: The music packs in `Assets/Musics/` are third-party assets and may only be hosted, mirrored, or redistributed where their respective licences permit. Do not publish archives to public or unauthenticated endpoints unless the asset licences allow redistribution.

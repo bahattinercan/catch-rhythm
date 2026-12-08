@@ -23,9 +23,16 @@ checks = []
 assets = root / "Assets"
 all_paths = list(assets.rglob("*"))
 missing = [str(path.relative_to(root)) for path in all_paths if not path.name.endswith(".meta") and not pathlib.Path(str(path) + ".meta").exists()]
-orphaned = [str(path.relative_to(root)) for path in all_paths if path.name.endswith(".meta") and not pathlib.Path(str(path)[:-5]).exists()]
+orphaned = [path for path in all_paths if path.name.endswith(".meta") and not pathlib.Path(str(path)[:-5]).exists()]
+external_audio = [path for path in orphaned if path.name.endswith(".wav.meta")]
+unexpected_orphaned = [path for path in orphaned if not path.name.endswith(".wav.meta")]
 checks.append(("assets-have-meta", "OK" if not missing else "FAIL", ", ".join(missing[:5])))
-checks.append(("meta-files-have-assets", "OK" if not orphaned else "FAIL", ", ".join(orphaned[:5])))
+orphan_detail = ""
+if external_audio:
+    orphan_detail = "external audio .meta: " + ", ".join(str(path.relative_to(root)) for path in external_audio)
+if unexpected_orphaned:
+    orphan_detail = ", ".join(str(path.relative_to(root)) for path in unexpected_orphaned[:5])
+checks.append(("meta-files-have-assets", "FAIL" if unexpected_orphaned else "SKIP" if external_audio else "OK", orphan_detail))
 version = (root / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
 checks.append(("unity-version", "OK" if "6000.3.28f1" in version else "FAIL", "expected 6000.3.28f1"))
 manifest = json.loads((root / "Packages/manifest.json").read_text(encoding="utf-8"))
