@@ -6,8 +6,8 @@ Catch Rhythm stores its music library under `Assets/Musics/` (50 `.wav` files an
 
 - **Why external versioned hosting + manifest**:
   - Keeps Git clones fast and lightweight once the cutover is executed, without coupling the repository to LFS server quotas or bandwidth billing.
-  - Preserves bit-for-bit reproducibility through `audio.manifest.json` (recording `version`, `generated_at`, `total_bytes`, and per-file `path`, `bytes`, and `sha256`).
-  - Allows any static object store or release host (configured at runtime via `CATCHRHYTHM_AUDIO_BASE_URL`) to serve versioned archives (`audio-<version>.tar.zst` and `audio-<version>.sha256`).
+  - Preserves bit-for-bit reproducibility through `audio.manifest.json` (recording `version`, `generated_at`, optional `base_url`, `total_bytes`, and per-file `path`, `bytes`, and `sha256`).
+  - Allows any static object store or release host (configured via `base_url` in `audio.manifest.json`, or overridden at runtime via `CATCHRHYTHM_AUDIO_BASE_URL`) to serve versioned archives (`audio-<version>.tar.zst` or `audio-<version>.tar.gz` and `audio-<version>.sha256`).
 - **Why not Git LFS**:
   - Git LFS introduces vendor lock-in, bandwidth/storage billing limits on hosted Git providers, and extra client setup (`git lfs install`) for contributors and CI runners.
   - A plain manifest + shell script workflow has no Git filter-driver dependency and works with standard HTTP hosting.
@@ -53,10 +53,9 @@ Developers and CI jobs that need the `.wav` files after cutover (or want to veri
 
 - **Download and verify**:
   ```sh
-  export CATCHRHYTHM_AUDIO_BASE_URL="https://example.invalid/catch-rhythm/audio"
   sh scripts/fetch-audio.sh
   ```
-  `fetch-audio.sh` is idempotent: if all local files already match `audio.manifest.json`, it exits `0` without touching the network. Otherwise it downloads `audio-<version>.sha256` and `audio-<version>.tar.zst` from `${CATCHRHYTHM_AUDIO_BASE_URL}`, verifies the archive SHA-256, extracts into a temporary directory, verifies every extracted file against `audio.manifest.json`, and only then moves missing or mismatched files into `Assets/Musics/`.
+  `fetch-audio.sh` is idempotent: if all local files already match `audio.manifest.json`, it exits `0` without touching the network. Otherwise it resolves the download base from `CATCHRHYTHM_AUDIO_BASE_URL` (falling back to `base_url` in `audio.manifest.json`), downloads `audio-<version>.sha256` and the archive referenced therein (`audio-<version>.tar.zst` or `audio-<version>.tar.gz`), verifies the archive SHA-256, extracts into a temporary directory, verifies every extracted file against `audio.manifest.json`, and only then moves missing or mismatched files into `Assets/Musics/`.
 
 ## 4. Post-Cutover Repository Contents
 

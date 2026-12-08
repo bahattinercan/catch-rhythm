@@ -2,9 +2,10 @@
 set -eu
 
 # Generates audio.manifest.json from Assets/Musics/*.wav.
-# Usage: scripts/gen-audio-manifest.sh [version]
+# Usage: scripts/gen-audio-manifest.sh [version] [base_url]
 
 VERSION="${1:-}"
+BASE_URL="${2:-${CATCHRHYTHM_AUDIO_BASE_URL:-}}"
 
 if python3 -c "import sys" >/dev/null 2>&1; then
   PYTHON_BIN="python3"
@@ -15,7 +16,7 @@ else
   exit 1
 fi
 
-"$PYTHON_BIN" - "$VERSION" <<'PY'
+"$PYTHON_BIN" - "$VERSION" "$BASE_URL" <<'PY'
 import datetime
 import hashlib
 import json
@@ -60,14 +61,24 @@ for path in wav_files:
     })
     total_bytes += size
 
+out_path = root / "audio.manifest.json"
+base_url = sys.argv[2].strip() if len(sys.argv) > 2 and sys.argv[2].strip() else ""
+if not base_url and out_path.is_file():
+    try:
+        existing = json.loads(out_path.read_text(encoding="utf-8"))
+        base_url = str(existing.get("base_url", "")).strip()
+    except Exception:
+        base_url = ""
+
 manifest = {
     "version": version,
     "generated_at": generated_at,
-    "total_bytes": total_bytes,
-    "files": entries,
 }
+if base_url:
+    manifest["base_url"] = base_url.rstrip("/")
+manifest["total_bytes"] = total_bytes
+manifest["files"] = entries
 
-out_path = root / "audio.manifest.json"
 out_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
 print(f"Wrote {out_path.name}: version={version}, files={len(entries)}, total_bytes={total_bytes}")
 PY

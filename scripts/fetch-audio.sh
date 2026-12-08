@@ -136,13 +136,6 @@ then
   exit 0
 fi
 
-BASE_URL="${CATCHRHYTHM_AUDIO_BASE_URL:-}"
-if [ -z "$BASE_URL" ]; then
-  echo "ERROR: CATCHRHYTHM_AUDIO_BASE_URL is not set" >&2
-  exit 1
-fi
-BASE_URL="${BASE_URL%/}"
-
 TMP_DIR="$(mktemp -d)"
 cleanup() {
   rm -rf "$TMP_DIR"
@@ -150,7 +143,8 @@ cleanup() {
 trap cleanup EXIT
 
 VER_FILE="${TMP_DIR}/version.txt"
-"$PYTHON_BIN" - "$ROOT_DIR" "$VER_FILE" <<'PY'
+MANIFEST_BASE_FILE="${TMP_DIR}/base_url.txt"
+"$PYTHON_BIN" - "$ROOT_DIR" "$VER_FILE" "$MANIFEST_BASE_FILE" <<'PY'
 import json
 import pathlib
 import sys
@@ -168,9 +162,17 @@ version = str(manifest.get("version", "")).strip()
 if not version:
     print("ERROR: audio.manifest.json is missing version", file=sys.stderr)
     sys.exit(1)
+base_url = str(manifest.get("base_url", "")).strip()
 pathlib.Path(sys.argv[2]).write_text(version, encoding="utf-8", newline="\n")
+pathlib.Path(sys.argv[3]).write_text(base_url, encoding="utf-8", newline="\n")
 PY
 VERSION="$(cat "$VER_FILE")"
+BASE_URL="${CATCHRHYTHM_AUDIO_BASE_URL:-$(cat "$MANIFEST_BASE_FILE")}"
+if [ -z "$BASE_URL" ]; then
+  echo "ERROR: CATCHRHYTHM_AUDIO_BASE_URL is not set and audio.manifest.json has no base_url" >&2
+  exit 1
+fi
+BASE_URL="${BASE_URL%/}"
 
 if ! command -v curl >/dev/null 2>&1; then
   echo "ERROR: curl is required to download audio archive" >&2
@@ -182,14 +184,7 @@ if ! command -v tar >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v zstd >/dev/null 2>&1; then
-  echo "ERROR: zstd is required to extract audio-${VERSION}.tar.zst" >&2
-  exit 1
-fi
-
-ARCHIVE_NAME="audio-${VERSION}.tar.zst"
 SHA_NAME="audio-${VERSION}.sha256"
-ARCHIVE_FILE="${TMP_DIR}/${ARCHIVE_NAME}"
 SHA_FILE="${TMP_DIR}/${SHA_NAME}"
 EXTRACT_DIR="${TMP_DIR}/extract"
 mkdir -p "$EXTRACT_DIR"
@@ -198,6 +193,20 @@ if ! curl -fsSL "${BASE_URL}/${SHA_NAME}" -o "$SHA_FILE"; then
   echo "ERROR: failed to download ${BASE_URL}/${SHA_NAME}" >&2
   exit 1
 fi
+
+ARCHIVE_NAME_FILE="${TMP_DIR}/archive_name.txt"
+"$PYTHON_BIN" - "$SHA_FILE" "$VERSION" "$ARCHIVE_NAME_FILE" <<'PY'
+import pathlib
+import sys
+
+sha_text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+version = sys.argv[2]
+parts = sha_text.split()
+archive_name = parts[1].lstrip("*") if len(parts) >= 2 else f"audio-{version}.tar.zst"
+pathlib.Path(sys.argv[3]).write_text(archive_name, encoding="utf-8", newline="\n")
+PY
+ARCHIVE_NAME="$(cat "$ARCHIVE_NAME_FILE")"
+ARCHIVE_FILE="${TMP_DIR}/${ARCHIVE_NAME}"
 
 if ! curl -fsSL "${BASE_URL}/${ARCHIVE_NAME}" -o "$ARCHIVE_FILE"; then
   echo "ERROR: failed to download ${BASE_URL}/${ARCHIVE_NAME}" >&2
@@ -229,10 +238,28 @@ if actual != expected:
     sys.exit(1)
 PY
 
-if ! zstd -dc "$ARCHIVE_FILE" | tar -xf - -C "$EXTRACT_DIR"; then
-  echo "ERROR: failed to extract ${ARCHIVE_NAME}" >&2
-  exit 1
-fi
+case "$ARCHIVE_NAME" in
+  *.tar.zst)
+    if ! command -v zstd >/dev/null 2>&1; then
+      echo "ERROR: zstd is required to extract ${ARCHIVE_NAME}" >&2
+      exit 1
+    fi
+    if ! zstd -dc "$ARCHIVE_FILE" | tar -xf - -C "$EXTRACT_DIR"; then
+      echo "ERROR: failed to extract ${ARCHIVE_NAME}" >&2
+      exit 1
+    fi
+    ;;
+  *.tar.gz|*.tgz)
+    if ! tar -xzf "$ARCHIVE_FILE" -C "$EXTRACT_DIR"; then
+      echo "ERROR: failed to extract ${ARCHIVE_NAME}" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "ERROR: unsupported archive format: ${ARCHIVE_NAME}" >&2
+    exit 1
+    ;;
+esac
 
 "$PYTHON_BIN" - "$ROOT_DIR" "$EXTRACT_DIR" <<'PY'
 import hashlib
